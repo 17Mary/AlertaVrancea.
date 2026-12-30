@@ -1,1 +1,1 @@
-# AlertaVrancea
+# AlertaVranceaname: Build AlertaVrancea APK
