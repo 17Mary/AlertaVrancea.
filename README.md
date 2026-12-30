@@ -1,1 +1,1 @@
-# AlertaVrancea.
+# AlertaVrancea
