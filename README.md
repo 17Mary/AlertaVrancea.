@@ -1,1 +1,10 @@
-# AlertaVranceaname: Build AlertaVrancea APK
+# Cutremur
+
+Aplicație Android experimentală pentru notificarea evenimentelor seismice publicate de USGS în apropierea zonei Vrancea.
+
+- Prag de alertă: magnitudine 5,0 sau mai mare.
+- Zonă urmărită: rază de aproximativ 150 km în jurul coordonatelor Vrancea.
+- Alerte prin notificare, sunet și vibrație.
+- Include buton pentru testarea alarmei.
+
+**Limitare importantă:** aplicația verifică periodic un flux public de date. Android WorkManager rulează verificările periodice în condițiile stabilite de sistem, cu un interval minim de 15 minute; conexiunea, economisirea bateriei și publicarea datelor pot întârzia notificarea. Aplicația nu este un sistem de avertizare timpurie și nu poate garanta notificarea înainte de producerea sau resimțirea mișcării seismice.
