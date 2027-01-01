@@ -19,12 +19,12 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
             val prefs = applicationContext.getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
             val lastAlerted = prefs.getLong("last_alerted_event", 0L)
             val events = mutableListOf<Event>()
-            events += runCatching { fetchGeoJson("https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=10000&minmagnitude=4.5&orderby=time&limit=100", "USGS") }.getOrElse { emptyList() }
-            events += runCatching { fetchGeoJson("https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=200&minmag=4.5&orderby=time", "EMSC") }.getOrElse { emptyList() }
+            events += runCatching { fetchGeoJson("https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=10000&minmagnitude=4.8&orderby=time&limit=100", "USGS") }.getOrElse { emptyList() }
+            events += runCatching { fetchGeoJson("https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=200&minmag=4.8&orderby=time", "EMSC") }.getOrElse { emptyList() }
 
             var newestAlerted = lastAlerted
             val seen = prefs.getStringSet("seen_event_keys", emptySet())?.toMutableSet() ?: mutableSetOf()
-            for (event in events.filter { it.time > lastAlerted && it.magnitude >= 4.5 }.sortedBy { it.time }) {
+            for (event in events.filter { it.time > lastAlerted && it.magnitude >= 4.8 }.sortedBy { it.time }) {
                 val fingerprint = "${event.time / 60000}_${(event.lat * 10).toInt()}_${(event.lon * 10).toInt()}"
                 if (seen.add(fingerprint)) {
                     val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale("ro", "RO")).apply { timeZone = TimeZone.getDefault() }
@@ -70,7 +70,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                         else -> 0L
                     }
                     val magnitude = properties.optDouble("mag", Double.NaN)
-                    if (time <= 0L || !magnitude.isFinite() || magnitude < 4.5) continue
+                    if (time <= 0L || !magnitude.isFinite() || magnitude < 4.8) continue
                     val place = properties.optString("place").takeIf { it.isNotBlank() && it != "null" } ?: "Epicentru neprecizat"
                     add(Event(time, magnitude, place, depth, lat, lon, source))
                 }
