@@ -74,7 +74,7 @@ class MainActivity : ComponentActivity() {
                 title("Fii pregătit.\\nRămâi informat.")
                 card("●  MONITORIZARE ACTIVĂ","Surse automate: USGS + EMSC. Verificarea Android rulează la intervale de minimum 15 minute.")
                 card("PRAG DE ALERTĂ","Magnitudine ${getThreshold().toOneDecimal()} sau mai mare")
-                card("RAZĂ DE MONITORIZARE","250 km în jurul zonei Vrancea – include București și Adunații-Copăceni")
+                card("RAZĂ ALERTĂ LOCALĂ","${getAlertRadius()} km în jurul zonei Vrancea – include București și Adunații-Copăceni la setarea implicită")
                 card("SURSE SEISMICE","INFP • USGS • EMSC – verificare automată a celor trei cataloage")
                 action("DESCHIDE INFP ROMÂNIA") { openMap("https://www.infp.ro/") }
                 action("TESTEAZĂ ALARMA") { alert(this,"TEST ALARMĂ","Notificările și vibrația funcționează.") }
@@ -82,8 +82,8 @@ class MainActivity : ComponentActivity() {
             }
             "Hartă" -> {
                 title("Hartă seismică")
-                card("ZONA DE REFERINȚĂ","Vrancea • 45,7° N, 26,6° E • rază de monitorizare 250 km")
-                note("Deschide harta interactivă OpenStreetMap. Epicentrele și cercul de 250 km nu sunt încă desenate în aplicație.")
+                card("ZONA DE REFERINȚĂ","Vrancea • 45,7° N, 26,6° E • rază alertă locală ${getAlertRadius()} km. Monitorizarea datelor acoperă toată România și Europa.")
+                note("Deschide harta interactivă OpenStreetMap. Epicentrele și cercul razei de alertă nu sunt încă desenate direct în aplicație.")
                 action("DESCHIDE HARTA") { openMap("https://www.openstreetmap.org/?mlat=45.7&mlon=26.6#map=5/45.7/26.6") }
             }
             "Epicentre" -> {
