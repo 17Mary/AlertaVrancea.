@@ -219,7 +219,8 @@ class MainActivity : ComponentActivity() {
             card("M $mag • $date", "${item.optString("place")}\n$depthText • ${item.optString("source")}")
         }
     }
-\n    private fun getThreshold(): Double =
+
+    private fun getThreshold(): Double =
         getSharedPreferences("earthquake_state", Context.MODE_PRIVATE).getFloat("min_magnitude", 2.0f).toDouble()
 
     private fun Double.toOneDecimal(): String = String.format(Locale.US, "%.1f", this)
