@@ -1,10 +1,7 @@
-name: Build AlertaVrancea APK
+name: Manual Build AlertaVrancea APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
 
 jobs:
   build:
