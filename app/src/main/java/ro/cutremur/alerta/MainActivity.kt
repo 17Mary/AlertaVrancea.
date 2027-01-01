@@ -423,7 +423,23 @@ class MainActivity : ComponentActivity() {
         val b=Button(this).apply { text=label; isAllCaps=false; textSize=14f; setTextColor(navy); setTypeface(null,Typeface.BOLD); background=rounded(cyan,14); setOnClickListener { run() } }
         body.addView(b,LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(8); bottomMargin=dp(12) })
     }
-    private fun openMap(url:String) { try { startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url))) } catch (_:Exception) { note("Nu am putut deschide harta pe acest dispozitiv.") } }
+    private fun openMap(url:String) {
+        body.removeAllViews()
+        title("Hartă și pagină web")
+        note("Pagina se deschide în interiorul AlertaVrancea. Folosește meniul din stânga pentru a reveni la celelalte secțiuni.")
+        val web = WebView(this).apply {
+            setBackgroundColor(navy)
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            settings.loadsImagesAutomatically = true
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean = false
+            }
+            loadUrl(url)
+        }
+        body.addView(web, LinearLayout.LayoutParams(-1, dp(520)).apply { bottomMargin = dp(12) })
+        action("ÎNAPOI LA ACASĂ") { showPage("Acasă") }
+    }
     private fun rounded(color:Int,radius:Int)=GradientDrawable().apply { setColor(color); cornerRadius=dp(radius).toFloat() }
     private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
 
