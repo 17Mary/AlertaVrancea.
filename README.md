@@ -1,9 +1,9 @@
 # Cutremur
 
-Aplicație Android experimentală pentru notificarea evenimentelor seismice publicate de USGS în apropierea zonei Vrancea.
+Aplicație Android experimentală pentru notificarea evenimentelor seismice publicate de USGS în zona Vrancea și în aria extinsă care include București și Adunații-Copăceni.
 
-- Prag de alertă: magnitudine 5,0 sau mai mare.
-- Zonă urmărită: rază de aproximativ 150 km în jurul coordonatelor Vrancea.
+- Prag de alertă: magnitudine 4,8 sau mai mare.
+- Zonă urmărită: rază de 180 km în jurul coordonatelor Vrancea.
 - Alerte prin notificare, sunet și vibrație.
 - Include buton pentru testarea alarmei.
 
