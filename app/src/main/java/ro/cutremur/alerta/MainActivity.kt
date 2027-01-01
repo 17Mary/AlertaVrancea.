@@ -70,12 +70,13 @@ class MainActivity : ComponentActivity() {
         when(page) {
             "Acasă" -> {
                 title("Fii pregătit.\\nRămâi informat.")
-                card("●  MONITORIZARE ACTIVĂ","Date seismice publice USGS. Verificarea automată rulează periodic.")
+                card("●  MONITORIZARE ACTIVĂ","Surse automate: USGS + EMSC. Verificarea Android rulează la intervale de minimum 15 minute.")
                 card("PRAG DE ALERTĂ","Magnitudine 4,5 Mw sau mai mare")
                 card("RAZĂ DE MONITORIZARE","10.000 km în jurul zonei Vrancea")
-                card("ACOPERIRE","România și regiuni extinse din Europa și din afara ei")
+                card("SURSE SEISMICE","USGS – global • EMSC – Europa și Mediterana • INFP – portal oficial consultabil")
+                action("DESCHIDE INFP ROMÂNIA") { openMap("https://www.infp.ro/") }
                 action("TESTEAZĂ ALARMA") { alert(this,"TEST ALARMĂ","Notificările și vibrația funcționează.") }
-                note("Atenție: verificările Android pot întârzia. Aplicația nu este un sistem de avertizare timpurie și nu garantează alertarea înainte de cutremur.")
+                note("INFP nu oferă în prezent un API public documentat pentru conectare automată directă; de aceea nu îl marcăm ca sursă automată. Verificările Android pot întârzia și aplicația nu garantează alertarea înainte de sosirea undelor seismice.")
             }
             "Hartă" -> {
                 title("Hartă seismică")
@@ -106,7 +107,8 @@ class MainActivity : ComponentActivity() {
                 title("Setări monitorizare")
                 card("PRAG","4,5 Mw")
                 card("RAZĂ","10.000 km")
-                card("SURSA","USGS – catalog seismic global")
+                card("SURSE AUTOMATE","USGS – global; EMSC – Europa și Mediterana")
+                card("INFP","Portal oficial pentru monitorizarea seismică din România; integrarea automată necesită un flux public sau acces autorizat.")
                 note("Setările sunt momentan fixe în această versiune.")
             }
         }
