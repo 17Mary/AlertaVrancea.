@@ -34,16 +34,18 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
             runCatching {
                 fetchGeoJson(
                     "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=250&minmagnitude=$minMagParam&orderby=time&limit=100",
-                    "USGS"
+                    "USGS",
+                    minMagnitude
                 )
             },
             runCatching {
                 fetchGeoJson(
                     "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&latitude=45.7&longitude=26.6&maxradius=2.25&limit=200&minmag=$minMagParam&orderby=time",
-                    "EMSC"
+                    "EMSC",
+                    minMagnitude
                 )
             },
-            runCatching { fetchInfpText() }
+            runCatching { fetchInfpText(minMagnitude, minMagParam) }
         )
 
         val successfulSources = results.count { it.isSuccess }
@@ -78,7 +80,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
         return Result.success()
     }
 
-    private fun fetchInfpText(): List<Event> {
+    private fun fetchInfpText(minMagnitude: Double, minMagParam: String): List<Event> {
         val start = java.time.Instant.now().minusSeconds(48 * 60 * 60).toString()
         val encodedStart = java.net.URLEncoder.encode(start, "UTF-8")
         val endpoint = "https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&starttime=$encodedStart&latitude=45.7&longitude=26.6&maxradius=2.25&minmag=$minMagParam&orderby=time&limit=200"
@@ -119,7 +121,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
         }
     }
 
-    private fun fetchGeoJson(endpoint: String, source: String): List<Event> {
+    private fun fetchGeoJson(endpoint: String, source: String, minMagnitude: Double): List<Event> {
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
