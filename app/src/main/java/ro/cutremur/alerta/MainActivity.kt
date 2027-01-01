@@ -362,7 +362,7 @@ class MainActivity : ComponentActivity() {
                 const safe=s=>String(s||'').replace(/[<>&]/g,'');
                 L.circleMarker([lat,lon],{radius:Math.max(5,Math.min(13,mag*1.7)),color,fillColor:color,fillOpacity:.75,weight:2})
                  .addTo(map).bindPopup('<b>M '+mag.toFixed(1)+'</b><br>'+safe(e.place)+'<br>'+date+
-                 '<br>Adâncime: '+(Number.isFinite(Number(e.depth))?Number(e.depth).toFixed(1)+' km':'necunoscută')+
+                 '<br>Adâncime: '+(Number.isFinite(Number(e.depth))&&Number(e.depth)>=0&&Number(e.depth)<=700?Number(e.depth).toFixed(1)+' km':'necunoscută')+
                  '<br>Distanță București: '+Math.round(b)+' km<br>Distanță Adunații-Copăceni: '+Math.round(a)+' km<br>'+safe(e.source));
                 count++;
               });}catch(err){}
@@ -482,9 +482,21 @@ class MainActivity : ComponentActivity() {
             val date = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", Locale("ro", "RO")).format(java.util.Date(item.optLong("time")))
             val mag = String.format(Locale.US, "%.1f", item.optDouble("magnitude"))
             val depth = item.optDouble("depth", Double.NaN)
-            val depthText = if (depth.isFinite()) String.format(Locale.US, "%.1f km", depth) else "adâncime necunoscută"
-            card("M $mag • $date", "${item.optString("place")}\n$depthText • ${item.optString("source")}")
+            val depthText = if (depth.isFinite() && depth in 0.0..700.0) String.format(Locale.US, "%.1f km", depth) else "adâncime necunoscută"
+            val place = displayPlace(item)
+            card("M $mag • $date", "$place\n$depthText • ${item.optString("source")}")
         }
+    }
+
+    private fun displayPlace(item: org.json.JSONObject): String {
+        val place = item.optString("place", "").trim()
+        if (place.isNotBlank() && !place.equals("null", true) && !place.equals("Epicentru neprecizat", true)) return place
+        val lat = item.optDouble("lat", Double.NaN)
+        val lon = item.optDouble("lon", Double.NaN)
+        if (!lat.isFinite() || !lon.isFinite()) return "Locație necunoscută"
+        val ns = if (lat >= 0) "N" else "S"
+        val ew = if (lon >= 0) "E" else "W"
+        return "Coordonate ${String.format(Locale.US, "%.3f°%s, %.3f°%s", kotlin.math.abs(lat), ns, kotlin.math.abs(lon), ew)}"
     }
 
     private fun getThreshold(): Double =
