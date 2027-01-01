@@ -90,11 +90,11 @@ class MainActivity : ComponentActivity() {
                 title("Fii pregătit.\\nRămâi informat.")
                 card("●  MONITORIZARE ACTIVĂ","Surse automate: INFP + USGS + EMSC. Verificarea Android rulează la intervale de minimum 15 minute.")
                 card("PRAG DE ALERTĂ","Magnitudine ${getThreshold().toOneDecimal()} sau mai mare")
-                card("ACOPERIRE ALERTE", "Fără limită de rază de 250 km: notificările se trimit pentru evenimentele detectate în aria monitorizată România și Europa.")
+                card("ACOPERIRE ALERTE", "Notificările urmăresc evenimentele raportate în România și Europa, indiferent de distanța față de Vrancea.")
                 card("SURSE SEISMICE","INFP • USGS • EMSC – verificare automată a celor trei cataloage")
                 action("DESCHIDE INFP ROMÂNIA") { openMap("https://www.infp.ro/") }
                 action("TESTEAZĂ ALARMA") { alert(this,"TEST ALARMĂ","Notificările și vibrația funcționează.") }
-                note("România și Europa sunt monitorizate separat de raza alertelor locale. Verificările automate rulează prin Android WorkManager, la intervale de minimum 15 minute, în funcție de sistem și conexiune. Aplicația nu este un sistem de avertizare timpurie și nu poate garanta notificarea înainte de sosirea undelor seismice.")
+                note("România și Europa sunt monitorizate prin cataloagele seismice disponibile. Verificările automate rulează prin Android WorkManager, la intervale de minimum 15 minute, în funcție de sistem și conexiune. Aplicația nu este un sistem de avertizare timpurie și nu poate garanta notificarea înainte de sosirea undelor seismice.")
             }
             "Hartă" -> showInteractiveMap()
             "Epicentre" -> {
@@ -106,8 +106,8 @@ class MainActivity : ComponentActivity() {
             "Europa" -> {
                 title("Monitorizare Europa")
                 card("ROMÂNIA – PRIORITATE", "Monitorizare națională prin INFP, USGS și EMSC, inclusiv Vrancea, București și toate celelalte regiuni.")
-                card("EUROPA", "USGS + EMSC • evenimente din aria europeană, fără raza fixă de 250 km.")
-                card("ALERTE", "Notificările sunt filtrate doar după pragul de magnitudine, fără limită de rază de 250 km.")
+                card("EUROPA", "USGS + EMSC • evenimente din aria europeană.")
+                card("ALERTE", "Notificările sunt filtrate după pragul de magnitudine și aria geografică monitorizată.")
                 card("PRAG ACTIV", "M ${getThreshold().toOneDecimal()} sau mai mare")
                 renderEvents(2, true)
                 note("INFP rămâne sursa dedicată zonei României. Datele europene depind de publicarea și disponibilitatea cataloagelor USGS și EMSC.")
@@ -322,7 +322,7 @@ class MainActivity : ComponentActivity() {
 
     private fun showInteractiveMap() {
         title("Hartă seismică interactivă")
-        card("ZONA DE REFERINȚĂ", "Vrancea • România și Europa monitorizate fără limită de rază. Caută localități și țări; epicentrele arată distanța față de București și Adunații-Copăceni.")
+        card("ZONA DE REFERINȚĂ", "Vrancea • România și Europa. Caută localități și țări; epicentrele arată distanța față de București și Adunații-Copăceni.")
         val raw = getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
             .getString("recent_events_json", "[]") ?: "[]"
         val safeEvents = raw.replace("<", "\\u003c")
