@@ -21,6 +21,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
             val events = mutableListOf<Event>()
             events += runCatching { fetchGeoJson("https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=10000&minmagnitude=4.0&orderby=time&limit=100", "USGS") }.getOrElse { emptyList() }
             events += runCatching { fetchGeoJson("https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=200&minmag=4.0&orderby=time", "EMSC") }.getOrElse { emptyList() }
+            events += runCatching { fetchInfpText() }.getOrElse { emptyList() }
 
             var newestAlerted = lastAlerted
             val seen = prefs.getStringSet("seen_event_keys", emptySet())?.toMutableSet() ?: mutableSetOf()
@@ -40,6 +41,38 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
             Result.success()
         } catch (_: Exception) {
             Result.retry()
+        }
+    }
+
+    private fun fetchInfpText(): List<Event> {
+        val start = java.time.Instant.now().minusSeconds(48 * 60 * 60).toString()
+        val endpoint = "https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&starttime=${java.net.URLEncoder.encode(start, "UTF-8")}&minmagnitude=4.0&orderby=time&limit=200"
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 12000
+                readTimeout = 12000
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", "AlertaVranceaAndroid/1.1")
+                setRequestProperty("Accept", "text/plain")
+            }
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            buildList {
+                body.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.forEach { line ->
+                    val fields = line.split("|")
+                    if (fields.size < 11) return@forEach
+                    val time = try { java.time.Instant.parse(fields[1].trim()).toEpochMilli() } catch (_: Exception) { 0L }
+                    val lat = fields[2].trim().toDoubleOrNull() ?: Double.NaN
+                    val lon = fields[3].trim().toDoubleOrNull() ?: Double.NaN
+                    val depth = fields[4].trim().toDoubleOrNull() ?: Double.NaN
+                    val magnitude = fields[10].trim().toDoubleOrNull() ?: Double.NaN
+                    if (time <= 0L || !magnitude.isFinite() || magnitude < 4.0) return@forEach
+                    val place = fields.getOrNull(12)?.trim()?.takeIf { it.isNotBlank() } ?: "România / regiune INFP"
+                    add(Event(time, magnitude, place, depth, lat, lon, "INFP"))
+                }
+            }
+        } finally {
+            connection?.disconnect()
         }
     }
 
