@@ -23,6 +23,8 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import java.util.Locale
 import android.widget.TextView
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
@@ -80,12 +82,7 @@ class MainActivity : ComponentActivity() {
                 action("TESTEAZĂ ALARMA") { alert(this,"TEST ALARMĂ","Notificările și vibrația funcționează.") }
                 note("România și Europa sunt monitorizate separat de raza alertelor locale. Verificările automate rulează prin Android WorkManager, la intervale de minimum 15 minute, în funcție de sistem și conexiune. Aplicația nu este un sistem de avertizare timpurie și nu poate garanta notificarea înainte de sosirea undelor seismice.")
             }
-            "Hartă" -> {
-                title("Hartă seismică")
-                card("ZONA DE REFERINȚĂ","Vrancea • 45,7° N, 26,6° E • rază alertă locală ${getAlertRadius()} km. Monitorizarea datelor acoperă toată România și Europa.")
-                note("Deschide harta interactivă OpenStreetMap. Epicentrele și cercul razei de alertă nu sunt încă desenate direct în aplicație.")
-                action("DESCHIDE HARTA") { openMap("https://www.openstreetmap.org/?mlat=45.7&mlon=26.6#map=5/45.7/26.6") }
-            }
+            "Hartă" -> showInteractiveMap()
             "Epicentre" -> {
                 title("Epicentre și cutremure")
                 card("DATE ÎN TIMP REAL","Catalogul USGS conține magnitudine, adâncime, oră și coordonate pentru evenimentele publicate.")
@@ -197,6 +194,67 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+
+    private fun showInteractiveMap() {
+        title("Hartă seismică interactivă")
+        card("ZONA DE REFERINȚĂ", "Vrancea • 45,7° N, 26,6° E • rază alertă locală \${getAlertRadius()} km. Sunt afișate evenimentele salvate din România și Europa.")
+        val raw = getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
+            .getString("recent_events_json", "[]") ?: "[]"
+        val safeEvents = raw.replace("<", "\\u003c")
+        val html = """
+            <!doctype html>
+            <html><head><meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+            <style>
+              html,body,#map{height:100%;margin:0;background:#101d35}
+              .legend{font:13px Arial;color:#fff;background:#14223b;padding:9px 11px;border-radius:8px;line-height:1.55}
+              .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#14223b;color:#fff}
+              .leaflet-control-attribution{font-size:9px}
+            </style></head><body><div id="map" style="height:440px;width:100%"></div>
+            <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+            <script>
+              const map=L.map('map').setView([45.7,26.6],6);
+              L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+                maxZoom:18, attribution:'&copy; OpenStreetMap contributors'
+              }).addTo(map);
+              L.circle([45.7,26.6],{radius: \${getAlertRadius()}000,color:'#32d2dc',weight:2,fillColor:'#32d2dc',fillOpacity:0.08}).addTo(map)
+                .bindPopup('Raza alertelor locale: \${getAlertRadius()} km');
+              const places=[
+                ['Vrancea',45.7,26.6],['București',44.4268,26.1025],['Adunații-Copăceni',44.255,26.09]
+              ];
+              places.forEach(p=>L.circleMarker([p[1],p[2]],{radius:6,color:'#32d2dc',fillColor:'#32d2dc',fillOpacity:1})
+                .addTo(map).bindPopup(p[0]));
+              const events=\${safeEvents};
+              let count=0;
+              try {
+                JSON.parse(events).forEach(e=>{
+                  const lat=Number(e.lat),lon=Number(e.lon),mag=Number(e.magnitude);
+                  if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(mag)||Math.abs(lat)>90||Math.abs(lon)>180)return;
+                  const color=mag>=5?'#ff5252':mag>=4?'#ffb74d':'#80cbc4';
+                  const date=new Date(Number(e.time)).toLocaleString('ro-RO');
+                  L.circleMarker([lat,lon],{radius:Math.max(5,Math.min(13,mag*1.7)),color:color,fillColor:color,fillOpacity:.75,weight:2})
+                    .addTo(map).bindPopup('<b>M '+mag.toFixed(1)+'</b><br>'+String(e.place||'Epicentru').replace(/[<>&]/g,'')+
+                      '<br>'+date+'<br>Adâncime: '+(Number.isFinite(Number(e.depth))?Number(e.depth).toFixed(1)+' km':'necunoscută')+
+                      '<br>'+String(e.source||'').replace(/[<>&]/g,''));
+                  count++;
+                });
+              } catch(err) {}
+              const legend=L.control({position:'bottomleft'});
+              legend.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML='Epicentre salvate: '+count+'<br>● M sub 4 · 🟠 M 4–4,9 · 🔴 M 5+';return d;};
+              legend.addTo(map);
+            </script></body></html>
+        """.trimIndent()
+        val web = WebView(this).apply {
+            setBackgroundColor(Color.rgb(16,29,53))
+            settings.javaScriptEnabled = true
+            settings.domStorageEnabled = true
+            webViewClient = WebViewClient()
+            loadDataWithBaseURL("https://unpkg.com/", html, "text/html", "UTF-8", null)
+        }
+        body.addView(web, LinearLayout.LayoutParams(-1, dp(460)).apply { bottomMargin = dp(12) })
+        note("Harta folosește OpenStreetMap. Epicentrele apar după ce sunt salvate de verificările automate; dacă nu există date, vei vedea doar localitățile și raza de alertă. Este necesară conexiune la internet pentru hartă.")
+        action("REÎNCARCĂ HARTA") { showInteractiveMap() }
+    }
 
     private fun showHistory(days: Int) {
         body.removeAllViews()
