@@ -72,15 +72,15 @@ class MainActivity : ComponentActivity() {
                 title("Fii pregătit.\\nRămâi informat.")
                 card("●  MONITORIZARE ACTIVĂ","Date seismice publice USGS. Verificarea automată rulează periodic.")
                 card("PRAG DE ALERTĂ","Magnitudine 4,5 Mw sau mai mare")
-                card("RAZĂ DE MONITORIZARE","5.000 km în jurul zonei Vrancea")
+                card("RAZĂ DE MONITORIZARE","10.000 km în jurul zonei Vrancea")
                 card("ACOPERIRE","România și regiuni extinse din Europa și din afara ei")
                 action("TESTEAZĂ ALARMA") { alert(this,"TEST ALARMĂ","Notificările și vibrația funcționează.") }
                 note("Atenție: verificările Android pot întârzia. Aplicația nu este un sistem de avertizare timpurie și nu garantează alertarea înainte de cutremur.")
             }
             "Hartă" -> {
                 title("Hartă seismică")
-                card("ZONA DE REFERINȚĂ","Vrancea • 45,7° N, 26,6° E • rază de monitorizare 5.000 km")
-                note("Deschide harta interactivă OpenStreetMap. Epicentrele și cercul de 5.000 km nu sunt încă desenate în aplicație.")
+                card("ZONA DE REFERINȚĂ","Vrancea • 45,7° N, 26,6° E • rază de monitorizare 10.000 km")
+                note("Deschide harta interactivă OpenStreetMap. Epicentrele și cercul de 10.000 km nu sunt încă desenate în aplicație.")
                 action("DESCHIDE HARTA") { openMap("https://www.openstreetmap.org/?mlat=45.7&mlon=26.6#map=5/45.7/26.6") }
             }
             "Epicentre" -> {
@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
             else -> {
                 title("Setări monitorizare")
                 card("PRAG","4,5 Mw")
-                card("RAZĂ","5.000 km")
+                card("RAZĂ","10.000 km")
                 card("SURSA","USGS – catalog seismic global")
                 note("Setările sunt momentan fixe în această versiune.")
             }
