@@ -2,7 +2,7 @@
 
 Aplicație Android experimentală pentru notificarea evenimentelor seismice publicate de USGS în zona Vrancea și în aria extinsă care include București și Adunații-Copăceni.
 
-- Prag de alertă: magnitudine 4,8 sau mai mare.
+- Prag de alertă: magnitudine 4,5 sau mai mare.
 - Zonă urmărită: rază de 180 km în jurul coordonatelor Vrancea.
 - Alerte prin notificare, sunet și vibrație.
 - Include buton pentru testarea alarmei.
