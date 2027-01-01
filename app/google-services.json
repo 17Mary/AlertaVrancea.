@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "28373960834",
+    "project_id": "alertavrancea",
+    "storage_bucket": "alertavrancea.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:28373960834:android:033dd838db3eec8a97cc9b",
+        "android_client_info": {
+          "package_name": "ro.cutremur.alerta"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD1QgwOSRHcXzxt8Ql133l86AVW-CVAFOc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
