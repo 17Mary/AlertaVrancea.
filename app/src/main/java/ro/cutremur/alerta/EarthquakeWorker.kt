@@ -46,7 +46,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
 
     private fun fetchInfpText(): List<Event> {
         val start = java.time.Instant.now().minusSeconds(48 * 60 * 60).toString()
-        val endpoint = "https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&starttime=${java.net.URLEncoder.encode(start, "UTF-8")}&minmagnitude=4.0&orderby=time&limit=200"
+        val endpoint = "https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&starttime=${java.net.URLEncoder.encode(start, "UTF-8")}&latitude=45.7&longitude=26.6&maxradius=90&minmagnitude=4.0&orderby=time&limit=200"
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
@@ -61,7 +61,11 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                 body.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.forEach { line ->
                     val fields = line.split("|")
                     if (fields.size < 11) return@forEach
-                    val time = try { java.time.Instant.parse(fields[1].trim()).toEpochMilli() } catch (_: Exception) { 0L }
+                    val time = try {
+                        val rawTime = fields[1].trim()
+                        try { java.time.Instant.parse(rawTime).toEpochMilli() }
+                        catch (_: Exception) { java.time.LocalDateTime.parse(rawTime).toInstant(java.time.ZoneOffset.UTC).toEpochMilli() }
+                    } catch (_: Exception) { 0L }
                     val lat = fields[2].trim().toDoubleOrNull() ?: Double.NaN
                     val lon = fields[3].trim().toDoubleOrNull() ?: Double.NaN
                     val depth = fields[4].trim().toDoubleOrNull() ?: Double.NaN
