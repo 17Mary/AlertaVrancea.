@@ -34,7 +34,7 @@ import java.util.concurrent.TimeUnit
 
 class MainActivity : ComponentActivity() {
     private val navy = Color.rgb(9,18,38)
-    private val panel = Color.rgb(20,34,89)
+    private val panel = Color.rgb(20,34,09)
     private val cyan = Color.rgb(50,210,220)
     private val white = Color.WHITE
     private val muted = Color.rgb(172,190,211)
@@ -71,7 +71,7 @@ class MainActivity : ComponentActivity() {
             "Acasă" -> {
                 title("Fii pregătit.\\nRămâi informat.")
                 card("●  MONITORIZARE ACTIVĂ","Surse automate: USGS + EMSC. Verificarea Android rulează la intervale de minimum 15 minute.")
-                card("PRAG DE ALERTĂ","Magnitudine 4,8 Mw sau mai mare")
+                card("PRAG DE ALERTĂ","Magnitudine 4,0 Mw sau mai mare")
                 card("RAZĂ DE MONITORIZARE","10.000 km în jurul zonei Vrancea")
                 card("SURSE SEISMICE","USGS – global • EMSC – Europa și Mediterana • INFP – portal oficial consultabil")
                 action("DESCHIDE INFP ROMÂNIA") { openMap("https://www.infp.ro/") }
@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
             }
             else -> {
                 title("Setări monitorizare")
-                card("PRAG","4,8 Mw")
+                card("PRAG","4,0 Mw")
                 card("RAZĂ","10.000 km")
                 card("SURSE AUTOMATE","USGS – global; EMSC – Europa și Mediterana")
                 card("INFP","Portal oficial pentru monitorizarea seismică din România; integrarea automată necesită un flux public sau acces autorizat.")
@@ -146,7 +146,7 @@ class MainActivity : ComponentActivity() {
     private fun createChannel() {
         if(Build.VERSION.SDK_INT>=26) {
             val channel=NotificationChannel("earthquake_alerts","Alerte cutremur",NotificationManager.IMPORTANCE_HIGH)
-            channel.description="Alerte pentru cutremure cu magnitudine de cel puțin 4,8"
+            channel.description="Alerte pentru cutremure cu magnitudine de cel puțin 4,0"
             channel.enableVibration(true)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
