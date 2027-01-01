@@ -53,7 +53,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                 val url = "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&minlatitude=34.0&maxlatitude=72.0&minlongitude=-25.0&maxlongitude=45.0&starttime=$encodedSince&minmag=$minMagParam&orderby=time&limit=500"
                 labelRegion(fetchGeoJson(url, "EMSC", minMagnitude), "EMSC")
             },
-            runCatching { fetchInfpText(minMagnitude, minMagParam) }
+            runCatching { labelRegion(fetchInfpText(minMagnitude, minMagParam), "INFP") }
         )
 
         val successfulSources = results.count { it.isSuccess }
