@@ -13,7 +13,8 @@ Aplicația interoghează sursele prin Android WorkManager, cu un interval period
 - Notificări locale cu sunet și vibrație pentru evenimentele detectate care ating pragul configurat.
 - Integrare client **Firebase Cloud Messaging (FCM)** pentru recepția mesajelor push și abonarea la topicul `alertavrancea`.
 - Configurația Firebase Android se află în `app/google-services.json` și trebuie să corespundă pachetului `ro.cutremur.alerta`.
-- Trimiterea efectivă a mesajelor FCM necesită un backend securizat configurat cu Firebase Admin SDK sau Cloud Functions. Cheile de server nu trebuie introduse în aplicația Android.
+- Workflow-ul opțional `.github/workflows/firebase-earthquake-push.yml` verifică periodic cataloagele și trimite push prin FCM folosind secretul GitHub `FIREBASE_SERVICE_ACCOUNT_JSON`. Cheia de serviciu se păstrează numai în GitHub Actions Secrets, niciodată în aplicația Android.
+- Nu este necesară publicarea Firebase Cloud Functions sau activarea planului Blaze pentru compilarea APK-ului ori pentru alertele locale. Workflow-ul GitHub Actions depinde de disponibilitatea programărilor Actions și nu oferă garanții de avertizare în timp real.
 
 ## Compilare
 Workflow-urile GitHub Actions pot genera un APK debug prin `gradle assembleDebug`. APK-ul debug este destinat testării și nu este un pachet semnat pentru distribuție în Google Play.
