@@ -97,18 +97,18 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                     val feature = features.optJSONObject(i) ?: continue
                     val properties = feature.optJSONObject("properties") ?: continue
                     val coordinates = feature.optJSONObject("geometry")?.optJSONArray("coordinates")
-                    val lat = coordinates?.optDouble(1) ?: Double.NaN
-                    val lon = coordinates?.optDouble(0) ?: Double.NaN
-                    val depth = coordinates?.optDouble(2) ?: Double.NaN
-                    val timeValue = properties.opt("time")
+                    val lat = coordinates?.optDouble(1) ?: properties.optDouble("Lat", Double.NaN)
+                    val lon = coordinates?.optDouble(0) ?: properties.optDouble("Lon", Double.NaN)
+                    val depth = coordinates?.optDouble(2) ?: properties.optDouble("Depth", Double.NaN)
+                    val timeValue = properties.opt("time") ?: properties.opt("Time")
                     val time = when (timeValue) {
                         is Number -> timeValue.toLong()
                         is String -> try { java.time.Instant.parse(timeValue).toEpochMilli() } catch (_: Exception) { 0L }
                         else -> 0L
                     }
-                    val magnitude = properties.optDouble("mag", Double.NaN)
+                    val magnitude = properties.optDouble("mag", properties.optDouble("Mag", Double.NaN))
                     if (time <= 0L || !magnitude.isFinite() || magnitude < 4.0) continue
-                    val place = properties.optString("place").takeIf { it.isNotBlank() && it != "null" } ?: "Epicentru neprecizat"
+                    val place = properties.optString("place", properties.optString("Flynn_region", properties.optString("EventLocationName"))).takeIf { it.isNotBlank() && it != "null" } ?: "Epicentru neprecizat"
                     add(Event(time, magnitude, place, depth, lat, lon, source))
                 }
             }
