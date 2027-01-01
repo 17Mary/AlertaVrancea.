@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
         when(page) {
             "Acasă" -> {
                 title("Fii pregătit.\\nRămâi informat.")
-                card("●  MONITORIZARE ACTIVĂ","Surse automate: USGS + EMSC. Verificarea Android rulează la intervale de minimum 15 minute.")
+                card("●  MONITORIZARE ACTIVĂ","Surse automate: INFP + USGS + EMSC. Verificarea Android rulează la intervale de minimum 15 minute.")
                 card("PRAG DE ALERTĂ","Magnitudine ${getThreshold().toOneDecimal()} sau mai mare")
                 card("ACOPERIRE ALERTE", "Fără limită de rază de 250 km: notificările se trimit pentru evenimentele detectate în aria monitorizată România și Europa.")
                 card("SURSE SEISMICE","INFP • USGS • EMSC – verificare automată a celor trei cataloage")
@@ -98,9 +98,9 @@ class MainActivity : ComponentActivity() {
             "Hartă" -> showInteractiveMap()
             "Epicentre" -> {
                 title("Epicentre și cutremure")
-                card("DATE ÎN TIMP REAL","Catalogul USGS conține magnitudine, adâncime, oră și coordonate pentru evenimentele publicate.")
-                note("Lista interactivă cu epicentre în aplicație urmează să fie conectată. Până atunci poți consulta catalogul oficial.")
-                action("VEZI CUTREMURE USGS") { openMap("https://earthquake.usgs.gov/earthquakes/map/") }
+                card("EVENIMENTE MONITORIZATE", "Evenimentele recente sunt preluate automat din INFP, USGS și EMSC. Lista se actualizează după verificările reușite.")
+                renderEvents(7, false)
+                action("VEZI HARTA USGS") { openMap("https://earthquake.usgs.gov/earthquakes/map/") }
             }
             "Europa" -> {
                 title("Monitorizare Europa")
@@ -148,7 +148,7 @@ class MainActivity : ComponentActivity() {
                 title("Setări monitorizare")
                 val threshold = getThreshold()
                 card("MAGNITUDINE MINIMĂ", "Alertă de la M ${threshold.toOneDecimal()} în sus")
-                note("Alege pragul. Pentru testare poți coborî la M 2,0. Un prag mai mic va produce mai multe notificări.")
+                note("Pragul implicit este M 4,8. Îl poți modifica între M 2,0 și M 7,0; un prag mai mic produce mai multe notificări.")
                 val value = TextView(this).apply {
                     text = "Prag selectat: M ${threshold.toOneDecimal()}"
                     textSize = 16f; setTextColor(white); setTypeface(null, Typeface.BOLD)
@@ -388,7 +388,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun getThreshold(): Double =
-        getSharedPreferences("earthquake_state", Context.MODE_PRIVATE).getFloat("min_magnitude", 2.0f).toDouble()
+        getSharedPreferences("earthquake_state", Context.MODE_PRIVATE).getFloat("min_magnitude", 4.8f).toDouble()
 
     private fun Double.toOneDecimal(): String = String.format(Locale.US, "%.1f", this)
 
