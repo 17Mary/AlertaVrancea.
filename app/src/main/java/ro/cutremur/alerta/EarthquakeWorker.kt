@@ -68,14 +68,14 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
             // Monitorizare europeană; evenimentele sunt filtrate geografic după descărcare.
             runCatching {
                 fetchGeoJson(
-                    "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=$encodedSince&minmagnitude=$minMagParam&orderby=time&limit=500",
+                    "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minlatitude=34.0&maxlatitude=72.0&minlongitude=-25.0&maxlongitude=45.0&starttime=$encodedSince&minmagnitude=$minMagParam&orderby=time&limit=500",
                     "USGS • Europa",
                     minMagnitude
                 )
             },
             runCatching {
                 fetchGeoJson(
-                    "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&starttime=$encodedSince&minmag=$minMagParam&orderby=time&limit=500",
+                    "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&minlatitude=34.0&maxlatitude=72.0&minlongitude=-25.0&maxlongitude=45.0&starttime=$encodedSince&minmag=$minMagParam&orderby=time&limit=500",
                     "EMSC • Europa", minMagnitude
                 )
             }
@@ -106,7 +106,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                 }
             }
         }
-        events.forEach { history[eventKey(it)] = it }
+        events.forEach { history.putIfAbsent(eventKey(it), it) }
         val historyJson = JSONArray()
         history.values.sortedByDescending { it.time }.take(500).forEach { event ->
             historyJson.put(JSONObject().apply {
