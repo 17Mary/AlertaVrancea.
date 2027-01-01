@@ -88,7 +88,7 @@ class MainActivity : ComponentActivity() {
                 title("Fii pregătit.\\nRămâi informat.")
                 card("●  MONITORIZARE ACTIVĂ","Surse automate: USGS + EMSC. Verificarea Android rulează la intervale de minimum 15 minute.")
                 card("PRAG DE ALERTĂ","Magnitudine ${getThreshold().toOneDecimal()} sau mai mare")
-                card("RAZĂ ALERTĂ LOCALĂ","${getAlertRadius()} km în jurul zonei Vrancea – include București și Adunații-Copăceni la setarea implicită")
+                card("ACOPERIRE ALERTE", "Fără limită de rază de 250 km: notificările se trimit pentru evenimentele detectate în aria monitorizată România și Europa.")
                 card("SURSE SEISMICE","INFP • USGS • EMSC – verificare automată a celor trei cataloage")
                 action("DESCHIDE INFP ROMÂNIA") { openMap("https://www.infp.ro/") }
                 action("TESTEAZĂ ALARMA") { alert(this,"TEST ALARMĂ","Notificările și vibrația funcționează.") }
@@ -105,7 +105,7 @@ class MainActivity : ComponentActivity() {
                 title("Monitorizare Europa")
                 card("ROMÂNIA – PRIORITATE", "Monitorizare națională prin INFP, USGS și EMSC, inclusiv Vrancea, București și toate celelalte regiuni.")
                 card("EUROPA", "USGS + EMSC • evenimente din aria europeană, fără raza fixă de 250 km.")
-                card("ALERTE LOCALE", "Notificările sunt filtrate după pragul de magnitudine și raza aleasă în Setări.")
+                card("ALERTE", "Notificările sunt filtrate doar după pragul de magnitudine, fără limită de rază de 250 km.")
                 card("PRAG ACTIV", "M ${getThreshold().toOneDecimal()} sau mai mare")
                 renderEvents(2, true)
                 note("INFP rămâne sursa dedicată zonei României. Datele europene depind de publicarea și disponibilitatea cataloagelor USGS și EMSC.")
@@ -170,24 +170,8 @@ class MainActivity : ComponentActivity() {
                 }
                 body.addView(slider, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
                 card("INTERVAL", "Verificare automată la intervale de minimum 15 minute (în funcție de Android).")
-                card("RAZĂ ALERTĂ", "${getAlertRadius()} km în jurul zonei Vrancea")
-                note("Alege raza alertelor locale. Evenimentele din România și Europa rămân disponibile în istoric, chiar dacă sunt în afara razei.")
-                val radiusValue = TextView(this).apply { text = "Rază selectată: ${getAlertRadius()} km"; textSize = 16f; setTextColor(white); setTypeface(null, Typeface.BOLD); setPadding(dp(4), dp(4), dp(4), dp(8)) }
-                body.addView(radiusValue)
-                val radiusSlider = SeekBar(this).apply {
-                    max = 39
-                    progress = ((getAlertRadius() - 25) / 25).coerceIn(0, 39)
-                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                        override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
-                            val km = 25 + progress * 25
-                            radiusValue.text = "Rază selectată: $km km"
-                            if (fromUser) getSharedPreferences("earthquake_state", Context.MODE_PRIVATE).edit().putInt("alert_radius_km", km).apply()
-                        }
-                        override fun onStartTrackingTouch(seekBar: SeekBar?) {}
-                        override fun onStopTrackingTouch(seekBar: SeekBar?) {}
-                    })
-                }
-                body.addView(radiusSlider, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+                card("ACOPERIRE GEOGRAFICĂ", "Fără limită de rază. Alertele sunt trimise pentru cutremurele detectate în România și Europa.")
+                note("Pragul de magnitudine este singurul filtru al notificărilor. Istoricul păstrează evenimentele din aria monitorizată.")
                 card("SURSE AUTOMATE", "INFP • USGS • EMSC")
                 note("Setarea se salvează automat și este folosită la următoarea verificare. Pragul este magnitudinea raportată de fiecare catalog, nu intensitatea resimțită.")
                 card("NOTIFICĂRI PUSH FIREBASE", "Obține tokenul acestui telefon pentru a trimite un mesaj de test din Firebase Console.")
@@ -241,7 +225,6 @@ class MainActivity : ComponentActivity() {
         val raw = getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
             .getString("recent_events_json", "[]") ?: "[]"
         val safeEvents = raw.replace("<", "\\u003c")
-        val radius = getAlertRadius()
         val html = """
             <!doctype html>
             <html><head><meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -403,8 +386,6 @@ class MainActivity : ComponentActivity() {
             card("M $mag • $date", "${item.optString("place")}\n$depthText • ${item.optString("source")}")
         }
     }
-
-    private fun getAlertRadius(): Int = getSharedPreferences("earthquake_state", Context.MODE_PRIVATE).getInt("alert_radius_km", 250).coerceIn(25, 1000)
 
     private fun getThreshold(): Double =
         getSharedPreferences("earthquake_state", Context.MODE_PRIVATE).getFloat("min_magnitude", 2.0f).toDouble()
