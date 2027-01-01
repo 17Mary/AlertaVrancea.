@@ -4,10 +4,12 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
@@ -15,7 +17,6 @@ import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import android.view.Gravity
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -32,11 +33,13 @@ import androidx.work.WorkManager
 import java.util.concurrent.TimeUnit
 
 class MainActivity : ComponentActivity() {
-    private val navy = Color.rgb(9, 18, 38)
-    private val panel = Color.rgb(20, 34, 59)
-    private val cyan = Color.rgb(50, 210, 220)
+    private val navy = Color.rgb(9,18,38)
+    private val panel = Color.rgb(20,34,59)
+    private val cyan = Color.rgb(50,210,220)
     private val white = Color.WHITE
-    private val muted = Color.rgb(172, 190, 211)
+    private val muted = Color.rgb(172,190,211)
+    private lateinit var body: LinearLayout
+    private lateinit var nav: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -44,178 +47,127 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 10)
         }
-
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(22), dp(28), dp(22), dp(24))
-            setBackgroundColor(navy)
+        val root = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setBackgroundColor(navy) }
+        val header = TextView(this).apply {
+            text = "◈  ALERTAVRANCEA"
+            textSize = 19f; setTextColor(cyan); setTypeface(null,Typeface.BOLD)
+            setPadding(dp(20),dp(18),dp(20),dp(14))
         }
-        val scroll = ScrollView(this).apply { isFillViewport = true }
-        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-
-        val brand = TextView(this).apply {
-            text = "●  ALERTAVRANCEA"
-            textSize = 14f
-            letterSpacing = 0.12f
-            setTextColor(cyan)
-            setTypeface(null, Typeface.BOLD)
-        }
-        content.addView(brand)
-
-        val heading = TextView(this).apply {
-            text = "Fii pregătit.\nRămâi informat."
-            textSize = 31f
-            setTextColor(white)
-            setTypeface(null, Typeface.BOLD)
-            setPadding(0, dp(22), 0, dp(10))
-        }
-        content.addView(heading)
-        content.addView(TextView(this).apply {
-            text = "Monitorizare seismică pentru zona Vrancea, București și Adunații-Copăceni."
-            textSize = 16f
-            setTextColor(muted)
-            setLineSpacing(dp(3).toFloat(), 1f)
-            setPadding(0, 0, 0, dp(24))
-        })
-
-        val status = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(20), dp(20), dp(20))
-            background = rounded(panel, 22)
-        }
-        status.addView(TextView(this).apply {
-            text = "●  MONITORIZARE ACTIVĂ"
-            textSize = 13f
-            letterSpacing = 0.06f
-            setTextColor(cyan)
-            setTypeface(null, Typeface.BOLD)
-        })
-        status.addView(TextView(this).apply {
-            text = "Verificăm activitatea seismică"
-            textSize = 19f
-            setTextColor(white)
-            setTypeface(null, Typeface.BOLD)
-            setPadding(0, dp(12), 0, dp(5))
-        })
-        status.addView(TextView(this).apply {
-            text = "Date publice USGS • verificare periodică"
-            textSize = 13f
-            setTextColor(muted)
-        })
-        content.addView(status, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(18) })
-
-        val settings = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(8))
-            background = rounded(panel, 22)
-        }
-        addInfoRow(settings, "PRAG DE ALERTĂ", "Magnitudine 4,5+")
-        addInfoRow(settings, "RAZĂ DE MONITORIZARE", "5.000 km")
-        addInfoRow(settings, "ZONĂ URMĂRITĂ", "Include București și Adunații-Copăceni")
-        content.addView(settings)
-
-        val test = Button(this).apply {
-            text = "TESTEAZĂ ALARMA"
-            textSize = 15f
-            isAllCaps = false
-            setTextColor(navy)
-            setTypeface(null, Typeface.BOLD)
-            background = rounded(cyan, 16)
-            setPadding(dp(12), dp(15), dp(12), dp(15))
-            setOnClickListener {
-                alert(this@MainActivity, "TEST ALARMĂ", "Notificările și vibrația funcționează.")
-            }
-        }
-        content.addView(test, LinearLayout.LayoutParams(-1, -2).apply {
-            topMargin = dp(22)
-            bottomMargin = dp(18)
-        })
-
-        content.addView(TextView(this).apply {
-            text = "IMPORTANT\nAplicația verifică periodic datele publice și poate întârzia în funcție de conexiune și de sistemul Android. Nu este un sistem de avertizare timpurie și nu poate garanta alertarea înainte de producerea unui cutremur."
-            textSize = 12f
-            setTextColor(muted)
-            setLineSpacing(dp(3).toFloat(), 1f)
-            setPadding(dp(2), dp(8), dp(2), dp(12))
-        })
-
-        scroll.addView(content)
-        root.addView(scroll)
+        root.addView(header)
+        val scroll = ScrollView(this).apply { isFillViewport=true }
+        body = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(8),dp(18),dp(18)) }
+        scroll.addView(body)
+        root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
+        nav = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; setPadding(dp(4),dp(7),dp(4),dp(7)); setBackgroundColor(Color.rgb(13,25,48)) }
+        root.addView(nav)
         setContentView(root)
+        showPage("Acasă")
         scheduleChecks()
     }
 
-    private fun addInfoRow(parent: LinearLayout, label: String, value: String) {
-        val row = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(13), 0, dp(13))
+    private fun showPage(page:String) {
+        body.removeAllViews()
+        when(page) {
+            "Acasă" -> {
+                title("Fii pregătit.\\nRămâi informat.")
+                card("●  MONITORIZARE ACTIVĂ","Date seismice publice USGS. Verificarea automată rulează periodic.")
+                card("PRAG DE ALERTĂ","Magnitudine 4,5 Mw sau mai mare")
+                card("RAZĂ DE MONITORIZARE","5.000 km în jurul zonei Vrancea")
+                card("ACOPERIRE","România și regiuni extinse din Europa și din afara ei")
+                action("TESTEAZĂ ALARMA") { alert(this,"TEST ALARMĂ","Notificările și vibrația funcționează.") }
+                note("Atenție: verificările Android pot întârzia. Aplicația nu este un sistem de avertizare timpurie și nu garantează alertarea înainte de cutremur.")
+            }
+            "Hartă" -> {
+                title("Hartă seismică")
+                card("ZONA DE REFERINȚĂ","Vrancea • 45,7° N, 26,6° E • rază de monitorizare 5.000 km")
+                note("Deschide harta interactivă OpenStreetMap. Epicentrele și cercul de 5.000 km nu sunt încă desenate în aplicație.")
+                action("DESCHIDE HARTA") { openMap("https://www.openstreetmap.org/?mlat=45.7&mlon=26.6#map=5/45.7/26.6") }
+            }
+            "Epicentre" -> {
+                title("Epicentre și cutremure")
+                card("DATE ÎN TIMP REAL","Catalogul USGS conține magnitudine, adâncime, oră și coordonate pentru evenimentele publicate.")
+                note("Lista interactivă cu epicentre în aplicație urmează să fie conectată. Până atunci poți consulta catalogul oficial.")
+                action("VEZI CUTREMURE USGS") { openMap("https://earthquake.usgs.gov/earthquakes/map/") }
+            }
+            "Orașe" -> {
+                title("Orașe urmărite")
+                card("ROMÂNIA","București • Adunații-Copăceni • Focșani • Buzău • Ploiești • Brașov • Iași • Constanța")
+                note("Acestea sunt localități de interes, nu estimări de pagube sau intensitate. Impactul local necesită date și modele seismologice suplimentare.")
+                action("VEZI LOCALITĂȚILE PE HARTĂ") { openMap("https://www.openstreetmap.org/#map=6/45.7/26.6") }
+            }
+            "Munți" -> {
+                title("Zone montane")
+                card("CARPAȚII ROMÂNEȘTI","Carpații Orientali • Carpații Meridionali • Carpații Occidentali")
+                card("ZONE DE INTERES","Vrancea • Bucegi • Făgăraș • Ceahlău • Apuseni")
+                note("Secțiunea este informativă. Nu indică risc de alunecare, avalanșă sau efecte locale ale unui cutremur.")
+                action("DESCHIDE HARTA CARPAȚILOR") { openMap("https://www.openstreetmap.org/#map=7/45.6/25.0") }
+            }
+            else -> {
+                title("Setări monitorizare")
+                card("PRAG","4,5 Mw")
+                card("RAZĂ","5.000 km")
+                card("SURSA","USGS – catalog seismic global")
+                note("Setările sunt momentan fixe în această versiune.")
+            }
         }
-        row.addView(TextView(this).apply {
-            text = label
-            textSize = 11f
-            letterSpacing = 0.08f
-            setTextColor(muted)
-            setTypeface(null, Typeface.BOLD)
-        })
-        row.addView(TextView(this).apply {
-            text = value
-            textSize = 16f
-            setTextColor(white)
-            setTypeface(null, Typeface.BOLD)
-            setPadding(0, dp(5), 0, 0)
-        })
-        parent.addView(row)
+        nav.removeAllViews()
+        val items=listOf("Acasă","Hartă","Epicentre","Orașe","Munți","Setări")
+        items.forEach { item ->
+            val b=TextView(this).apply {
+                text=when(item){"Acasă"->"⌂\\nAcasă";"Hartă"->"⌖\\nHartă";"Epicentre"->"〰\\nEpic."; "Orașe"->"▦\\nOrașe";"Munți"->"△\\nMunți";else->"⚙\\nSetări"}
+                gravity=android.view.Gravity.CENTER
+                textSize=10f
+                setTextColor(if(item==page) cyan else muted)
+                setPadding(dp(2),dp(5),dp(2),dp(5))
+                setOnClickListener { showPage(item) }
+            }
+            nav.addView(b,LinearLayout.LayoutParams(0,-2,1f))
+        }
     }
 
-    private fun rounded(color: Int, radius: Int): GradientDrawable =
-        GradientDrawable().apply {
-            setColor(color)
-            cornerRadius = dp(radius).toFloat()
-        }
-
-    private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
+    private fun title(value:String) { body.addView(TextView(this).apply { text=value; textSize=28f; setTextColor(white); setTypeface(null,Typeface.BOLD); setPadding(0,dp(12),0,dp(18)) }) }
+    private fun card(label:String,value:String) {
+        val box=LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(17),dp(15),dp(17),dp(15)); background=rounded(panel,18) }
+        box.addView(TextView(this).apply { text=label; textSize=12f; setTextColor(cyan); setTypeface(null,Typeface.BOLD) })
+        box.addView(TextView(this).apply { text=value; textSize=16f; setTextColor(white); setPadding(0,dp(8),0,0) })
+        body.addView(box,LinearLayout.LayoutParams(-1,-2).apply { bottomMargin=dp(12) })
+    }
+    private fun note(value:String) { body.addView(TextView(this).apply { text=value; textSize=13f; setTextColor(muted); setPadding(dp(3),dp(8),dp(3),dp(14)) }) }
+    private fun action(label:String,run:()->Unit) {
+        val b=Button(this).apply { text=label; isAllCaps=false; textSize=14f; setTextColor(navy); setTypeface(null,Typeface.BOLD); background=rounded(cyan,14); setOnClickListener { run() } }
+        body.addView(b,LinearLayout.LayoutParams(-1,-2).apply { topMargin=dp(8); bottomMargin=dp(12) })
+    }
+    private fun openMap(url:String) { try { startActivity(Intent(Intent.ACTION_VIEW,Uri.parse(url))) } catch (_:Exception) { note("Nu am putut deschide harta pe acest dispozitiv.") } }
+    private fun rounded(color:Int,radius:Int)=GradientDrawable().apply { setColor(color); cornerRadius=dp(radius).toFloat() }
+    private fun dp(v:Int)=(v*resources.displayMetrics.density).toInt()
 
     private fun createChannel() {
-        if (Build.VERSION.SDK_INT >= 26) {
-            val channel = NotificationChannel("earthquake_alerts", "Alerte cutremur", NotificationManager.IMPORTANCE_HIGH)
-            channel.description = "Alerte pentru cutremure cu magnitudine de cel puțin 4,5"
+        if(Build.VERSION.SDK_INT>=26) {
+            val channel=NotificationChannel("earthquake_alerts","Alerte cutremur",NotificationManager.IMPORTANCE_HIGH)
+            channel.description="Alerte pentru cutremure cu magnitudine de cel puțin 4,5"
             channel.enableVibration(true)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
     }
-
     private fun scheduleChecks() {
-        val request = PeriodicWorkRequestBuilder<EarthquakeWorker>(15, TimeUnit.MINUTES)
-            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
-            .build()
-        WorkManager.getInstance(this).enqueueUniquePeriodicWork("vrancea-earthquake-check", ExistingPeriodicWorkPolicy.KEEP, request)
+        val request=PeriodicWorkRequestBuilder<EarthquakeWorker>(15,TimeUnit.MINUTES)
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()).build()
+        WorkManager.getInstance(this).enqueueUniquePeriodicWork("vrancea-earthquake-check",ExistingPeriodicWorkPolicy.KEEP,request)
     }
-
     companion object {
-        fun alert(context: Context, title: String, message: String) {
-            val notification = NotificationCompat.Builder(context, "earthquake_alerts")
-                .setSmallIcon(android.R.drawable.ic_dialog_alert)
-                .setContentTitle(title)
-                .setContentText(message)
-                .setStyle(NotificationCompat.BigTextStyle().bigText(message))
-                .setPriority(NotificationCompat.PRIORITY_MAX)
-                .setCategory(NotificationCompat.CATEGORY_ALARM)
-                .setAutoCancel(true)
-                .build()
-            if (Build.VERSION.SDK_INT < 33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-                NotificationManagerCompat.from(context).notify((System.currentTimeMillis() % Int.MAX_VALUE).toInt(), notification)
-            }
+        fun alert(context:Context,title:String,message:String) {
+            val notification=NotificationCompat.Builder(context,"earthquake_alerts")
+                .setSmallIcon(android.R.drawable.ic_dialog_alert).setContentTitle(title).setContentText(message)
+                .setStyle(NotificationCompat.BigTextStyle().bigText(message)).setPriority(NotificationCompat.PRIORITY_MAX)
+                .setCategory(NotificationCompat.CATEGORY_ALARM).setAutoCancel(true).build()
+            if(Build.VERSION.SDK_INT<33 || context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)==PackageManager.PERMISSION_GRANTED)
+                NotificationManagerCompat.from(context).notify((System.currentTimeMillis()%Int.MAX_VALUE).toInt(),notification)
             try {
-                val vibrator = if (Build.VERSION.SDK_INT >= 31) context.getSystemService(VibratorManager::class.java).defaultVibrator
-                else @Suppress("DEPRECATION") (context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator)
-                if (Build.VERSION.SDK_INT >= 26) vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 700, 300, 700, 300, 1000), -1))
-                else @Suppress("DEPRECATION") vibrator.vibrate(longArrayOf(0, 700, 300, 700, 300, 1000), -1)
-            } catch (_: Exception) { }
-            try {
-                val tone = ToneGenerator(AudioManager.STREAM_ALARM, 100)
-                tone.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD, 1800)
-                android.os.Handler(context.mainLooper).postDelayed({ tone.release() }, 2000)
-            } catch (_: Exception) { }
+                val vibrator=if(Build.VERSION.SDK_INT>=31) context.getSystemService(VibratorManager::class.java).defaultVibrator else @Suppress("DEPRECATION") (context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator)
+                if(Build.VERSION.SDK_INT>=26) vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0,700,300,700,300,1000),-1))
+                else @Suppress("DEPRECATION") vibrator.vibrate(longArrayOf(0,700,300,700,300,1000),-1)
+            } catch (_:Exception) {}
+            try { val tone=ToneGenerator(AudioManager.STREAM_ALARM,100); tone.startTone(ToneGenerator.TONE_CDMA_ALERT_CALL_GUARD,1800); android.os.Handler(context.mainLooper).postDelayed({tone.release()},2000) } catch (_:Exception) {}
         }
     }
 }
