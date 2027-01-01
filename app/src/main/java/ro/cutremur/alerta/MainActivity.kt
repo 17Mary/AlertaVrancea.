@@ -110,7 +110,7 @@ class MainActivity : ComponentActivity() {
             background = rounded(panel, 22)
         }
         addInfoRow(settings, "PRAG DE ALERTĂ", "Magnitudine 4,5+")
-        addInfoRow(settings, "RAZĂ DE MONITORIZARE", "1.000 km")
+        addInfoRow(settings, "RAZĂ DE MONITORIZARE", "5.000 km")
         addInfoRow(settings, "ZONĂ URMĂRITĂ", "Include București și Adunații-Copăceni")
         content.addView(settings)
 
