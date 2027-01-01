@@ -62,7 +62,8 @@ function validEvent(e) {
 }
 
 function eventId(e) {
-  const identity = e.id || `${e.time}-${e.lat.toFixed(3)}-${e.lon.toFixed(3)}-${e.magnitude.toFixed(1)}`;
+  // Cheie independentă de sursă: reduce duplicatele INFP/USGS/EMSC pentru același eveniment.
+  const identity = `${Math.round(e.time / 60000)}-${e.lat.toFixed(1)}-${e.lon.toFixed(1)}-${e.magnitude.toFixed(1)}`;
   return Buffer.from(identity).toString("base64url").slice(0, 120);
 }
 
