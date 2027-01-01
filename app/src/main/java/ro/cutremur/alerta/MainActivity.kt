@@ -58,12 +58,20 @@ class MainActivity : ComponentActivity() {
             setPadding(dp(20),dp(18),dp(20),dp(14))
         }
         root.addView(header)
+        val contentRow = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; setBackgroundColor(navy) }
+        nav = LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            setPadding(dp(3),dp(8),dp(3),dp(8))
+            setBackgroundColor(Color.rgb(13,25,48))
+        }
+        val navScroll = ScrollView(this).apply { isFillViewport=false; isVerticalScrollBarEnabled=false }
+        navScroll.addView(nav)
+        contentRow.addView(navScroll, LinearLayout.LayoutParams(dp(76),-1))
         val scroll = ScrollView(this).apply { isFillViewport=true }
-        body = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(18),dp(8),dp(18),dp(18)) }
+        body = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(14),dp(8),dp(14),dp(18)) }
         scroll.addView(body)
-        root.addView(scroll,LinearLayout.LayoutParams(-1,0,1f))
-        nav = LinearLayout(this).apply { orientation=LinearLayout.HORIZONTAL; setPadding(dp(4),dp(7),dp(4),dp(7)); setBackgroundColor(Color.rgb(13,25,48)) }
-        root.addView(nav)
+        contentRow.addView(scroll,LinearLayout.LayoutParams(0,-1,1f))
+        root.addView(contentRow,LinearLayout.LayoutParams(-1,0,1f))
         setContentView(root)
         showPage("Acasă")
         scheduleChecks()
@@ -186,11 +194,13 @@ class MainActivity : ComponentActivity() {
                 text=when(item){"Acasă"->"⌂\\nAcasă";"Hartă"->"⌖\\nHartă";"Epicentre"->"〰\\nEpic."; "Europa"->"🌍\\nEuropa"; "Istoric"->"◷\\nIstoric"; "Pregătire"->"＋\\nAjutor"; "Orașe"->"▦\\nOrașe";"Munți"->"△\\nMunți";else->"⚙\\nSetări"}
                 gravity=android.view.Gravity.CENTER
                 textSize=10f
+                maxLines=2
                 setTextColor(if(item==page) cyan else muted)
-                setPadding(dp(2),dp(5),dp(2),dp(5))
+                background = if(item==page) rounded(panel,10) else null
+                setPadding(dp(2),dp(7),dp(2),dp(7))
                 setOnClickListener { showPage(item) }
             }
-            nav.addView(b,LinearLayout.LayoutParams(0,-2,1f))
+            nav.addView(b,LinearLayout.LayoutParams(-1,dp(62)).apply { bottomMargin=dp(3) })
         }
     }
 
