@@ -33,58 +33,31 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
         val encodedSince = java.net.URLEncoder.encode(since, "UTF-8")
         val events = mutableListOf<Event>()
 
-        val results = listOf(
-            // Zona locală Vrancea: surse globale filtrate geografic.
-            runCatching {
-                fetchGeoJson(
-                    "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&starttime=$encodedSince&minmagnitude=$minMagParam&orderby=time&limit=100",
-                    "USGS • Vrancea",
-                    minMagnitude
-                )
-            },
-            runCatching {
-                fetchGeoJson(
-                    "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&latitude=45.7&longitude=26.6&starttime=$encodedSince&limit=500&minmag=$minMagParam&orderby=time",
-                    "EMSC • Vrancea",
-                    minMagnitude
-                )
-            },
-            runCatching { fetchInfpText(minMagnitude, minMagParam) },
-            // Toată România: dreptunghi geografic larg, plus catalogul național INFP.
-            runCatching {
-                fetchGeoJson(
-                    "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minlatitude=43.0&maxlatitude=49.0&minlongitude=19.0&maxlongitude=30.5&starttime=$encodedSince&minmagnitude=$minMagParam&orderby=time&limit=500",
-                    "USGS • România", minMagnitude
-                )
-            },
-            runCatching {
-                fetchGeoJson(
-                    "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&minlatitude=43.0&maxlatitude=49.0&minlongitude=19.0&maxlongitude=30.5&starttime=$encodedSince&minmag=$minMagParam&orderby=time&limit=500",
-                    "EMSC • România", minMagnitude
-                )
-            },
-            // Monitorizare europeană; evenimentele sunt filtrate geografic după descărcare.
-            runCatching {
-                fetchGeoJson(
-                    "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minlatitude=34.0&maxlatitude=72.0&minlongitude=-25.0&maxlongitude=45.0&starttime=$encodedSince&minmagnitude=$minMagParam&orderby=time&limit=500",
-                    "USGS • Europa",
-                    minMagnitude
-                )
-            },
-            runCatching {
-                fetchGeoJson(
-                    "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&minlatitude=34.0&maxlatitude=72.0&minlongitude=-25.0&maxlongitude=45.0&starttime=$encodedSince&minmag=$minMagParam&orderby=time&limit=500",
-                    "EMSC • Europa", minMagnitude
-                )
+        // O singură interogare europeană pentru fiecare catalog, plus INFP național.
+        // Astfel evităm descărcarea repetată a acelorași evenimente și reducem traficul/bateria.
+        fun labelRegion(events: List<Event>, catalog: String): List<Event> = events.map { event ->
+            val region = when {
+                event.lat in 45.0..46.5 && event.lon in 25.0..28.0 -> "Vrancea"
+                event.lat in 43.0..49.0 && event.lon in 19.0..30.5 -> "România"
+                else -> "Europa"
             }
+            event.copy(source = "$catalog • $region")
+        }
+
+        val results = listOf(
+            runCatching {
+                val url = "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minlatitude=34.0&maxlatitude=72.0&minlongitude=-25.0&maxlongitude=45.0&starttime=$encodedSince&minmagnitude=$minMagParam&orderby=time&limit=500"
+                labelRegion(fetchGeoJson(url, "USGS", minMagnitude), "USGS")
+            },
+            runCatching {
+                val url = "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&minlatitude=34.0&maxlatitude=72.0&minlongitude=-25.0&maxlongitude=45.0&starttime=$encodedSince&minmag=$minMagParam&orderby=time&limit=500"
+                labelRegion(fetchGeoJson(url, "EMSC", minMagnitude), "EMSC")
+            },
+            runCatching { fetchInfpText(minMagnitude, minMagParam) }
         )
 
         val successfulSources = results.count { it.isSuccess }
-        results.forEach { result -> result.getOrNull()?.let { list ->
-            if (list.isNotEmpty() && list.first().source.contains("Europa")) {
-                events.addAll(list.filter { it.lat in 34.0..72.0 && it.lon in -25.0..45.0 })
-            } else events.addAll(list)
-        } }
+        results.forEach { result -> result.getOrNull()?.let { events.addAll(it) } }
         if (successfulSources == 0) return Result.retry()
 
         // Păstrează un istoric local recent pentru ecranul de evenimente.
