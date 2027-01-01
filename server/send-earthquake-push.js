@@ -84,7 +84,11 @@ async function sendFcm(e) {
   if (!response.ok) throw new Error(`FCM ${response.status}: ${JSON.stringify(payload)}`);
   console.log(`Push sent: M${mag} ${e.place} (${e.source})`);
 }
-if (process.env.SEND_TEST_PUSH === "true") {\n  await sendFcm({ mag: 0, place: "Test notificare", depth: NaN, source: "Test", test: true });\n  process.exit(0);\n}\nconst events = (await collect()).sort((a,b) => a.time - b.time);
+if (process.env.SEND_TEST_PUSH === "true") {
+  await sendFcm({ mag: 0, place: "Test notificare", depth: NaN, source: "Test", test: true });
+  process.exit(0);
+}
+const events = (await collect()).sort((a,b) => a.time - b.time);
 console.log(`Feeds produced ${events.length} event(s), threshold M${minMagnitude.toFixed(1)}.`);
 for (const event of events) {
   const key = eventKey(event);
