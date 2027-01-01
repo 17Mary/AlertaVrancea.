@@ -1,0 +1,44 @@
+name: Publish AlertaVrancea APK
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/release-apk.yml'
+      - 'app/**'
+      - 'build.gradle*'
+      - 'settings.gradle*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build APK
+        run: gradle assembleDebug
+
+      - name: Publish APK as a public release download
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: AlertaVrancea v1.0.0
+          files: app/build/outputs/apk/debug/*.apk
+          fail_on_unmatched_files: true
+          make_latest: true
