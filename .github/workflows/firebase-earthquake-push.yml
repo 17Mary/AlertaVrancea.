@@ -38,7 +38,7 @@ jobs:
       - name: Check earthquake feeds and send FCM push
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_JSON }}
-          ALERT_MIN_MAGNITUDE: "4.8"
+          ALERT_MIN_MAGNITUDE: "2.0"
           SEND_TEST_PUSH: ${{ inputs.test_push }}
         run: node server/send-earthquake-push.js
 
