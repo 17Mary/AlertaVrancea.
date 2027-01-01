@@ -104,14 +104,11 @@ class MainActivity : ComponentActivity() {
                 action("VEZI HARTA USGS") { openMap("https://earthquake.usgs.gov/earthquakes/map/") }
             }
             "Europa" -> {
-                title("Monitorizare Europa")
-                card("ROMÂNIA – PRIORITATE", "Monitorizare națională prin INFP, USGS și EMSC, inclusiv Vrancea, București și toate celelalte regiuni.")
-                card("EUROPA", "USGS + EMSC • evenimente din aria europeană.")
-                card("ALERTE", "Notificările sunt filtrate după pragul de magnitudine și aria geografică monitorizată.")
+                showInteractiveMap(true)
+                card("SURSE EUROPENE", "Cutremure din Europa preluate din USGS și EMSC. Evenimentele din România sunt păstrate și prin INFP.")
                 card("PRAG ACTIV", "M ${getThreshold().toOneDecimal()} sau mai mare")
                 renderEvents(2, true)
-                note("INFP rămâne sursa dedicată zonei României. Datele europene depind de publicarea și disponibilitatea cataloagelor USGS și EMSC.")
-                action("DESCHIDE HARTA USGS") { openMap("https://earthquake.usgs.gov/earthquakes/map/") }
+                note("Harta folosește OpenStreetMap și afișează epicentrele europene salvate pe telefon. Datele sunt furnizate de cataloagele USGS și EMSC; INFP rămâne sursa națională.")
             }
             "Istoric" -> {
                 title("Istoric cutremure")
@@ -209,7 +206,7 @@ class MainActivity : ComponentActivity() {
         val items=listOf("Acasă","Hartă","Epicentre","Europa","Istoric","Statistici","Pregătire","Orașe","Munți","Setări")
         items.forEach { item ->
             val b=TextView(this).apply {
-                text=when(item){"Acasă"->"⌂\\nAcasă";"Hartă"->"⌖\\nHartă";"Epicentre"->"〰\\nEpic."; "Europa"->"🌍\\nEuropa"; "Istoric"->"◷\\nIstoric"; "Statistici"->"▥\\nStat."; "Pregătire"->"＋\\nAjutor"; "Orașe"->"▦\\nOrașe";"Munți"->"△\\nMunți";else->"⚙\\nSetări"}
+                text=when(item){"Acasă"->"⌂\nAcasă";"Hartă"->"⌖\nHartă";"Epicentre"->"〰\nEpic."; "Europa"->"🌍\nEuropa"; "Istoric"->"◷\nIstoric"; "Statistici"->"▥\nStat."; "Pregătire"->"＋\nAjutor"; "Orașe"->"▦\nOrașe";"Munți"->"△\nMunți";else->"⚙\nSetări"}
                 gravity=android.view.Gravity.CENTER
                 textSize=10f
                 maxLines=2
@@ -320,9 +317,10 @@ class MainActivity : ComponentActivity() {
         action("ÎNAPOI LA STATISTICI") { showPage("Statistici") }
     }
 
-    private fun showInteractiveMap() {
-        title("Hartă seismică interactivă")
-        card("ZONA DE REFERINȚĂ", "Vrancea • România și Europa. Caută localități și țări; epicentrele arată distanța față de București și Adunații-Copăceni.")
+    private fun showInteractiveMap(europeOnly: Boolean = false) {
+        title(if (europeOnly) "Hartă seismică Europa" else "Hartă seismică interactivă")
+        card(if (europeOnly) "ACOPERIRE EUROPEANĂ" else "ZONA DE REFERINȚĂ",
+            if (europeOnly) "Europa • epicentre din USGS și EMSC, inclusiv România." else "Vrancea • România și Europa. Caută localități și țări; epicentrele arată distanța față de București și Adunații-Copăceni.")
         val raw = getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
             .getString("recent_events_json", "[]") ?: "[]"
         val safeEvents = raw.replace("<", "\\u003c")
@@ -345,7 +343,7 @@ class MainActivity : ComponentActivity() {
             <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
             <script>
               if(typeof L==='undefined'){document.getElementById('map').innerHTML='<div style="padding:24px;color:white">Harta nu s-a putut încărca. Verifică internetul și reîncarcă.</div>';throw new Error('Leaflet unavailable');}
-              const map=L.map('map').setView([45.7,26.6],6);
+              const map=L.map('map').setView(${europeOnly ? "[50.0,15.0],4" : "[45.7,26.6],6"});
               L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
               const places=[['Vrancea',45.7,26.6],['București',44.4268,26.1025],['Adunații-Copăceni',44.255,26.09]];
               places.forEach(p=>L.circleMarker([p[1],p[2]],{radius:6,color:'#32d2dc',fillColor:'#32d2dc',fillOpacity:1}).addTo(map).bindPopup(p[0]));
@@ -356,6 +354,7 @@ class MainActivity : ComponentActivity() {
               try{JSON.parse(events).forEach(e=>{
                 const lat=Number(e.lat),lon=Number(e.lon),mag=Number(e.magnitude);
                 if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(mag)||Math.abs(lat)>90||Math.abs(lon)>180)return;
+                if(${europeOnly}&&(lat<34||lat>72||lon< -25||lon>45))return;
                 const color=mag>=5?'#ff5252':mag>=4?'#ffb74d':'#80cbc4';
                 const date=new Date(Number(e.time)).toLocaleString('ro-RO');
                 const b=dist(lat,lon,44.4268,26.1025),a=dist(lat,lon,44.255,26.09);
