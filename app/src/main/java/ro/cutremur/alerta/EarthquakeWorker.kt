@@ -11,7 +11,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
     override fun doWork(): Result {
         var connection: HttpURLConnection? = null
         return try {
-            val endpoint = "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=180&minmagnitude=4.5&orderby=time&limit=50"
+            val endpoint = "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=500&minmagnitude=4.5&orderby=time&limit=50"
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15000
                 readTimeout = 15000
