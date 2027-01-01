@@ -34,7 +34,7 @@ import java.util.concurrent.TimeUnit
 
 class MainActivity : ComponentActivity() {
     private val navy = Color.rgb(9,18,38)
-    private val panel = Color.rgb(20,34,09)
+    private val panel = Color.rgb(20,34,59)
     private val cyan = Color.rgb(50,210,220)
     private val white = Color.WHITE
     private val muted = Color.rgb(172,190,211)
