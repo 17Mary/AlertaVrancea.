@@ -27,7 +27,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
         val prefs = applicationContext.getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
         val firstCheckCutoff = System.currentTimeMillis() - 30 * 60 * 1000L
         val lastAlerted = prefs.getLong("last_alerted_event", firstCheckCutoff)
-        val minMagnitude = prefs.getFloat("min_magnitude", 2.0f).toDouble()
+        val minMagnitude = prefs.getFloat("min_magnitude", 4.8f).toDouble()
         val minMagParam = String.format(Locale.US, "%.1f", minMagnitude)
         val since = java.time.Instant.now().minusSeconds(90L * 24L * 60L * 60L).toString()
         val encodedSince = java.net.URLEncoder.encode(since, "UTF-8")
