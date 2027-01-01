@@ -5,6 +5,7 @@ import com.google.firebase.messaging.RemoteMessage
 
 class EarthquakeMessagingService : FirebaseMessagingService() {
     override fun onNewToken(token: String) {
+        com.google.firebase.messaging.FirebaseMessaging.getInstance().subscribeToTopic("alertavrancea")
         getSharedPreferences("firebase_state", MODE_PRIVATE)
             .edit()
             .putString("fcm_registration_token", token)
