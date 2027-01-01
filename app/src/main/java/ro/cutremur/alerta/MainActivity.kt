@@ -330,7 +330,7 @@ class MainActivity : ComponentActivity() {
                 runCatching {
                     contentResolver.openOutputStream(data.data!!)?.use { it.write(csv.toByteArray(Charsets.UTF_8)) }
                 }.onSuccess { note("Istoricul a fost exportat în fișierul CSV ales.") }
-                 .onFailure { note("Exportul nu a reușit: \${it.message ?: "eroare necunoscută"}") }
+                 .onFailure { note("Exportul nu a reușit: ${it.message ?: "eroare necunoscută"}") }
             }
         }
     }
