@@ -29,6 +29,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
         val lastAlerted = prefs.getLong("last_alerted_event", firstCheckCutoff)
         val minMagnitude = prefs.getFloat("min_magnitude", 2.0f).toDouble()
         val minMagParam = String.format(Locale.US, "%.1f", minMagnitude)
+        val alertRadiusKm = prefs.getInt("alert_radius_km", 250).coerceIn(25, 1000).toDouble()
         val since = java.time.Instant.now().minusSeconds(90L * 24L * 60L * 60L).toString()
         val encodedSince = java.net.URLEncoder.encode(since, "UTF-8")
         val events = mutableListOf<Event>()
@@ -50,7 +51,20 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                 )
             },
             runCatching { fetchInfpText(minMagnitude, minMagParam) },
-            // Monitorizare europeană: fără filtru de coordonate, ultimele 48 de ore.
+            // Toată România: dreptunghi geografic larg, plus catalogul național INFP.
+            runCatching {
+                fetchGeoJson(
+                    "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&minlatitude=43.0&maxlatitude=49.0&minlongitude=19.0&maxlongitude=30.5&starttime=$encodedSince&minmagnitude=$minMagParam&orderby=time&limit=500",
+                    "USGS • România", minMagnitude
+                )
+            },
+            runCatching {
+                fetchGeoJson(
+                    "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&minlatitude=43.0&maxlatitude=49.0&minlongitude=19.0&maxlongitude=30.5&starttime=$encodedSince&minmag=$minMagParam&orderby=time&limit=500",
+                    "EMSC • România", minMagnitude
+                )
+            },
+            // Monitorizare europeană; evenimentele sunt filtrate geografic după descărcare.
             runCatching {
                 fetchGeoJson(
                     "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=$encodedSince&minmagnitude=$minMagParam&orderby=time&limit=500",
@@ -61,14 +75,17 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
             runCatching {
                 fetchGeoJson(
                     "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&starttime=$encodedSince&minmag=$minMagParam&orderby=time&limit=500",
-                    "EMSC • Europa",
-                    minMagnitude
+                    "EMSC • Europa", minMagnitude
                 )
             }
         )
 
         val successfulSources = results.count { it.isSuccess }
-        results.forEach { result -> result.getOrNull()?.let { events.addAll(it) } }
+        results.forEach { result -> result.getOrNull()?.let { list ->
+            if (list.isNotEmpty() && list.first().source.contains("Europa")) {
+                events.addAll(list.filter { it.lat in 34.0..72.0 && it.lon in -25.0..45.0 })
+            } else events.addAll(list)
+        } }
         if (successfulSources == 0) return Result.retry()
 
         // Păstrează un istoric local recent pentru ecranul de evenimente.
@@ -99,7 +116,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
 
         var newestAlerted = lastAlerted
         val seen = prefs.getStringSet("seen_event_keys", emptySet())?.toMutableSet() ?: mutableSetOf()
-        for (event in events.filter { it.time > lastAlerted && it.magnitude >= minMagnitude }.sortedBy { it.time }) {
+        for (event in events.filter { it.time > lastAlerted && it.magnitude >= minMagnitude && distanceKm(45.7, 26.6, it.lat, it.lon) <= alertRadiusKm }.sortedBy { it.time }) {
             val fingerprint = eventKey(event)
             if (seen.add(fingerprint)) {
                 val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale("ro", "RO")).apply {
@@ -126,13 +143,24 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
         return Result.success()
     }
 
+    private fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        if (!lat2.isFinite() || !lon2.isFinite()) return Double.POSITIVE_INFINITY
+        val earthRadius = 6371.0
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
+            kotlin.math.cos(Math.toRadians(lat1)) * kotlin.math.cos(Math.toRadians(lat2)) *
+            kotlin.math.sin(dLon / 2) * kotlin.math.sin(dLon / 2)
+        return 2 * earthRadius * kotlin.math.asin(kotlin.math.sqrt(a.coerceIn(0.0, 1.0)))
+    }
+
     private fun eventKey(event: Event): String =
         "${event.time / 60000}_${(event.lat * 10).toInt()}_${(event.lon * 10).toInt()}"
 
     private fun fetchInfpText(minMagnitude: Double, minMagParam: String): List<Event> {
-        val start = java.time.Instant.now().minusSeconds(48 * 60 * 60).toString()
+        val start = java.time.Instant.now().minusSeconds(90L * 24L * 60L * 60L).toString()
         val encodedStart = java.net.URLEncoder.encode(start, "UTF-8")
-        val endpoint = "https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&starttime=$encodedStart&latitude=45.7&longitude=26.6&maxradius=2.25&minmag=$minMagParam&orderby=time&limit=200"
+        val endpoint = "https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&starttime=$encodedStart&minmag=$minMagParam&orderby=time&limit=200"
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
