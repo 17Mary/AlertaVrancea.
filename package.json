@@ -1,1 +1,8 @@
-{\n  "name": "alertavrancea-push-worker",\n  "private": true,\n  "type": "module",\n  "dependencies": {\n    "google-auth-library": "^9.15.1"\n  }\n}\n
+{
+  "name": "alertavrancea-push-worker",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "google-auth-library": "^9.15.1"
+  }
+}
