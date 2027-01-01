@@ -35,7 +35,7 @@ function normalizeGeoJson(data, source) {
 }
 function valid(e) {
   return Number.isFinite(e.time) && e.time > now - 20 * 60 * 1000 && e.time <= now + 60 * 1000 &&
-    Number.isFinite(e.mag) && e.mag >= minMagnitude && Number.isFinite(e.lat) && Number.isFinite(e.lon);
+    Number.isFinite(e.mag) && e.mag >= minMagnitude && Number.isFinite(e.lat) && Number.isFinite(e.lon) && e.lat >= 34 && e.lat <= 72 && e.lon >= -25 && e.lon <= 45;
 }
 async function collect() {
   const events = [];
@@ -78,13 +78,13 @@ async function sendFcm(e) {
   const response = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token.token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ message: { topic, data: { title: `CUTREMUR M ${mag}`, body } , android: { priority: "high" } } })
+    body: JSON.stringify({ message: { topic, data: { title: e.test ? "TEST FIREBASE" : `CUTREMUR M ${mag}`, body: e.test ? "Notificările push AlertaVrancea funcționează." : body } , android: { priority: "high" } } })
   });
   const payload = await response.json();
   if (!response.ok) throw new Error(`FCM ${response.status}: ${JSON.stringify(payload)}`);
   console.log(`Push sent: M${mag} ${e.place} (${e.source})`);
 }
-const events = (await collect()).sort((a,b) => a.time - b.time);
+if (process.env.SEND_TEST_PUSH === "true") {\n  await sendFcm({ mag: 0, place: "Test notificare", depth: NaN, source: "Test", test: true });\n  process.exit(0);\n}\nconst events = (await collect()).sort((a,b) => a.time - b.time);
 console.log(`Feeds produced ${events.length} event(s), threshold M${minMagnitude.toFixed(1)}.`);
 for (const event of events) {
   const key = eventKey(event);
