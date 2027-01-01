@@ -43,12 +43,12 @@ class MainActivity : ComponentActivity() {
             setTextColor(0xff17324d.toInt())
         })
         layout.addView(TextView(this).apply {
-            text = "Monitorizare seismică pentru zona Vrancea"
+            text = "Monitorizare seismică pentru Vrancea, București și Adunații-Copăceni"
             textSize = 17f
             setPadding(0, 16, 0, 24)
         })
         layout.addView(TextView(this).apply {
-            text = "Prag alertă: magnitudine 5,0 sau mai mare\nZonă urmărită: aproximativ 150 km în jurul Vrancei\nSursă: USGS"
+            text = "Prag alertă: magnitudine 4,8 sau mai mare\nZonă urmărită: rază de 180 km în jurul Vrancei\nInclude București și Adunații-Copăceni\nSursă: USGS"
             textSize = 16f
             setPadding(0, 0, 0, 24)
         })
@@ -68,7 +68,7 @@ class MainActivity : ComponentActivity() {
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             val channel = NotificationChannel("earthquake_alerts", "Alerte cutremur", NotificationManager.IMPORTANCE_HIGH)
-            channel.description = "Alerte pentru cutremure cu magnitudine de cel puțin 5,0"
+            channel.description = "Alerte pentru cutremure cu magnitudine de cel puțin 4,8"
             channel.enableVibration(true)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
