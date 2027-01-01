@@ -242,7 +242,7 @@ class MainActivity : ComponentActivity() {
         }
         fun refreshSummary() {
             val done = items.indices.count { prefs.getBoolean("item_$it", false) }
-            summary.text = "Pregătire: $done din \${items.size} completate"
+            summary.text = "Pregătire: $done din ${items.size} completate"
         }
         body.addView(summary)
         items.forEachIndexed { index, label ->
@@ -278,7 +278,7 @@ class MainActivity : ComponentActivity() {
                 val lon = event.optDouble("lon", Double.NaN)
                 val mag = event.optDouble("magnitude", Double.NaN)
                 if (time <= 0L || !lat.isFinite() || !lon.isFinite() || !mag.isFinite()) continue
-                val key = "\${time / 60000}_\${(lat * 10).toInt()}_\${(lon * 10).toInt()}"
+                val key = "${time / 60000}_${(lat * 10).toInt()}_${(lon * 10).toInt()}"
                 unique.putIfAbsent(key, event)
             }
         }
@@ -286,10 +286,10 @@ class MainActivity : ComponentActivity() {
         val last30 = events.filter { it.optLong("time") >= cutoff30 }
         val last90 = events.filter { it.optLong("time") >= cutoff90 }
         val strongest = events.maxByOrNull { it.optDouble("magnitude", 0.0) }
-        card("ULTIMELE 30 DE ZILE", "\${last30.size} evenimente salvate din fluxurile etichetate Vrancea.")
-        card("ULTIMELE 90 DE ZILE", "\${last90.size} evenimente salvate din fluxurile etichetate Vrancea.")
+        card("ULTIMELE 30 DE ZILE", "${last30.size} evenimente salvate din fluxurile etichetate Vrancea.")
+        card("ULTIMELE 90 DE ZILE", "${last90.size} evenimente salvate din fluxurile etichetate Vrancea.")
         card("CEL MAI PUTERNIC EVENIMENT SALVAT",
-            strongest?.let { "M \${String.format(Locale.US, "%.1f", it.optDouble("magnitude"))} • \${it.optString("place")}" }
+            strongest?.let { "M ${String.format(Locale.US, "%.1f", it.optDouble("magnitude"))} • ${it.optString("place")}" }
                 ?: "Nu există încă date Vrancea salvate.")
         note("Statisticile se calculează din evenimentele deja primite și salvate pe acest telefon. Nu reprezintă un catalog seismic complet și nu sunt prognoze.")
         action("DESCHIDE ISTORICUL VRANCEA") { showVranceaHistory() }
@@ -310,12 +310,12 @@ class MainActivity : ComponentActivity() {
             }
         }
         val sorted = events.sortedByDescending { it.optLong("time") }
-        card("EVENIMENTE VRANCEA", "\${sorted.size} înregistrări care respectă pragul M \${getThreshold().toOneDecimal()}.")
+        card("EVENIMENTE VRANCEA", "${sorted.size} înregistrări care respectă pragul M ${getThreshold().toOneDecimal()}.")
         sorted.take(100).forEach { event ->
             val date = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", Locale("ro", "RO"))
                 .format(java.util.Date(event.optLong("time")))
-            card("M \${String.format(Locale.US, "%.1f", event.optDouble("magnitude"))} • $date",
-                "\${event.optString("place")} • \${event.optString("source")}")
+            card("M ${String.format(Locale.US, "%.1f", event.optDouble("magnitude"))} • $date",
+                "${event.optString("place")} • ${event.optString("source")}")
         }
         action("ÎNAPOI LA STATISTICI") { showPage("Statistici") }
     }
@@ -349,7 +349,7 @@ class MainActivity : ComponentActivity() {
               L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
               const places=[['Vrancea',45.7,26.6],['București',44.4268,26.1025],['Adunații-Copăceni',44.255,26.09]];
               places.forEach(p=>L.circleMarker([p[1],p[2]],{radius:6,color:'#32d2dc',fillColor:'#32d2dc',fillOpacity:1}).addTo(map).bindPopup(p[0]));
-              const events=\${safeEvents};
+              const events=${safeEvents};
               const rad=x=>x*Math.PI/180;
               function dist(a,b,c,d){const R=6371,dl=rad(c-a),dn=rad(d-b),q=Math.sin(dl/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(q));}
               let count=0;
