@@ -3,6 +3,7 @@ package ro.cutremur.alerta
 import android.content.Context
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -28,34 +29,78 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
         val lastAlerted = prefs.getLong("last_alerted_event", firstCheckCutoff)
         val minMagnitude = prefs.getFloat("min_magnitude", 2.0f).toDouble()
         val minMagParam = String.format(Locale.US, "%.1f", minMagnitude)
+        val since = java.time.Instant.now().minusSeconds(48 * 60 * 60).toString()
+        val encodedSince = java.net.URLEncoder.encode(since, "UTF-8")
         val events = mutableListOf<Event>()
 
         val results = listOf(
+            // Zona locală Vrancea: surse globale filtrate geografic.
             runCatching {
                 fetchGeoJson(
                     "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=250&minmagnitude=$minMagParam&orderby=time&limit=100",
-                    "USGS",
+                    "USGS • Vrancea",
                     minMagnitude
                 )
             },
             runCatching {
                 fetchGeoJson(
                     "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&latitude=45.7&longitude=26.6&maxradius=2.25&limit=200&minmag=$minMagParam&orderby=time",
-                    "EMSC",
+                    "EMSC • Vrancea",
                     minMagnitude
                 )
             },
-            runCatching { fetchInfpText(minMagnitude, minMagParam) }
+            runCatching { fetchInfpText(minMagnitude, minMagParam) },
+            // Monitorizare europeană: fără filtru de coordonate, ultimele 48 de ore.
+            runCatching {
+                fetchGeoJson(
+                    "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&starttime=$encodedSince&minmagnitude=$minMagParam&orderby=time&limit=500",
+                    "USGS • Europa",
+                    minMagnitude
+                )
+            },
+            runCatching {
+                fetchGeoJson(
+                    "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&starttime=$encodedSince&minmag=$minMagParam&orderby=time&limit=500",
+                    "EMSC • Europa",
+                    minMagnitude
+                )
+            }
         )
 
         val successfulSources = results.count { it.isSuccess }
         results.forEach { result -> result.getOrNull()?.let { events.addAll(it) } }
         if (successfulSources == 0) return Result.retry()
 
+        // Păstrează un istoric local recent pentru ecranul de evenimente.
+        val history = linkedMapOf<String, Event>()
+        val previous = prefs.getString("recent_events_json", null)
+        if (!previous.isNullOrBlank()) {
+            runCatching {
+                val array = JSONArray(previous)
+                for (i in 0 until array.length()) {
+                    val item = array.optJSONObject(i) ?: continue
+                    val event = Event(
+                        item.optLong("time"), item.optDouble("magnitude"), item.optString("place"),
+                        item.optDouble("depth", Double.NaN), item.optDouble("lat", Double.NaN),
+                        item.optDouble("lon", Double.NaN), item.optString("source")
+                    )
+                    history[eventKey(event)] = event
+                }
+            }
+        }
+        events.forEach { history[eventKey(it)] = it }
+        val historyJson = JSONArray()
+        history.values.sortedByDescending { it.time }.take(500).forEach { event ->
+            historyJson.put(JSONObject().apply {
+                put("time", event.time); put("magnitude", event.magnitude); put("place", event.place)
+                put("depth", event.depth); put("lat", event.lat); put("lon", event.lon); put("source", event.source)
+            })
+        }
+
         var newestAlerted = lastAlerted
         val seen = prefs.getStringSet("seen_event_keys", emptySet())?.toMutableSet() ?: mutableSetOf()
         for (event in events.filter { it.time > lastAlerted && it.magnitude >= minMagnitude }.sortedBy { it.time }) {
-            val fingerprint = "${event.time / 60000}_${(event.lat * 10).toInt()}_${(event.lon * 10).toInt()}"
+            val fingerprint = eventKey(event)
             if (seen.add(fingerprint)) {
                 val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale("ro", "RO")).apply {
                     timeZone = TimeZone.getDefault()
@@ -73,12 +118,16 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
 
         prefs.edit()
             .putLong("last_alerted_event", newestAlerted)
-            .putStringSet("seen_event_keys", seen.toList().takeLast(300).toSet())
+            .putStringSet("seen_event_keys", seen.toList().takeLast(500).toSet())
+            .putString("recent_events_json", historyJson.toString())
             .putLong("last_successful_check", System.currentTimeMillis())
             .putInt("last_successful_source_count", successfulSources)
             .apply()
         return Result.success()
     }
+
+    private fun eventKey(event: Event): String =
+        "${event.time / 60000}_${(event.lat * 10).toInt()}_${(event.lon * 10).toInt()}"
 
     private fun fetchInfpText(minMagnitude: Double, minMagParam: String): List<Event> {
         val start = java.time.Instant.now().minusSeconds(48 * 60 * 60).toString()
@@ -87,10 +136,8 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15000
-                readTimeout = 15000
-                requestMethod = "GET"
-                setRequestProperty("User-Agent", "AlertaVranceaAndroid/1.2")
+                connectTimeout = 15000; readTimeout = 15000; requestMethod = "GET"
+                setRequestProperty("User-Agent", "AlertaVranceaAndroid/1.3")
                 setRequestProperty("Accept", "text/plain")
             }
             if (connection.responseCode !in 200..299) throw IllegalStateException("INFP HTTP ${connection.responseCode}")
@@ -101,11 +148,8 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                     if (fields.size < 13) return@forEach
                     val time = try {
                         val rawTime = fields[1].trim()
-                        try {
-                            java.time.Instant.parse(rawTime).toEpochMilli()
-                        } catch (_: Exception) {
-                            java.time.LocalDateTime.parse(rawTime).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
-                        }
+                        try { java.time.Instant.parse(rawTime).toEpochMilli() }
+                        catch (_: Exception) { java.time.LocalDateTime.parse(rawTime).toInstant(java.time.ZoneOffset.UTC).toEpochMilli() }
                     } catch (_: Exception) { 0L }
                     val lat = fields[2].trim().toDoubleOrNull() ?: Double.NaN
                     val lon = fields[3].trim().toDoubleOrNull() ?: Double.NaN
@@ -116,19 +160,15 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                     add(Event(time, magnitude, place, depth, lat, lon, "INFP"))
                 }
             }
-        } finally {
-            connection?.disconnect()
-        }
+        } finally { connection?.disconnect() }
     }
 
     private fun fetchGeoJson(endpoint: String, source: String, minMagnitude: Double): List<Event> {
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 15000
-                readTimeout = 15000
-                requestMethod = "GET"
-                setRequestProperty("User-Agent", "AlertaVranceaAndroid/1.2")
+                connectTimeout = 20000; readTimeout = 20000; requestMethod = "GET"
+                setRequestProperty("User-Agent", "AlertaVranceaAndroid/1.3")
                 setRequestProperty("Accept", "application/json")
             }
             if (connection.responseCode !in 200..299) throw IllegalStateException("$source HTTP ${connection.responseCode}")
@@ -145,22 +185,17 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                     val timeValue = properties.opt("time") ?: properties.opt("Time")
                     val time = when (timeValue) {
                         is Number -> timeValue.toLong()
-                        is String -> try {
-                            java.time.Instant.parse(timeValue).toEpochMilli()
-                        } catch (_: Exception) { 0L }
+                        is String -> try { java.time.Instant.parse(timeValue).toEpochMilli() } catch (_: Exception) { 0L }
                         else -> 0L
                     }
                     val magnitude = properties.optDouble("mag", properties.optDouble("Mag", Double.NaN))
                     if (time <= 0L || !magnitude.isFinite() || magnitude < minMagnitude) continue
                     val place = properties.optString(
-                        "place",
-                        properties.optString("Flynn_region", properties.optString("EventLocationName"))
+                        "place", properties.optString("Flynn_region", properties.optString("EventLocationName"))
                     ).takeIf { it.isNotBlank() && it != "null" } ?: "Epicentru neprecizat"
                     add(Event(time, magnitude, place, depth, lat, lon, source))
                 }
             }
-        } finally {
-            connection?.disconnect()
-        }
+        } finally { connection?.disconnect() }
     }
 }
