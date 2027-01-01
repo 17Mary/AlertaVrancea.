@@ -5,7 +5,7 @@ plugins {
 android {
     namespace = "ro.cutremur.alerta"
     compileSdk = 35
-    defaultConfig {
+    compileOptions {\n        sourceCompatibility = JavaVersion.VERSION_17\n        targetCompatibility = JavaVersion.VERSION_17\n    }\n    kotlinOptions {\n        jvmTarget = "17"\n    }\n    defaultConfig {
         applicationId = "ro.cutremur.alerta"
         minSdk = 26
         targetSdk = 35
