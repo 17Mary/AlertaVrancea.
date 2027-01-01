@@ -48,7 +48,7 @@ class MainActivity : ComponentActivity() {
             setPadding(0, 16, 0, 24)
         })
         layout.addView(TextView(this).apply {
-            text = "Prag alertă: magnitudine 4,5 sau mai mare\nZonă urmărită: rază de 500 km în jurul Vrancei\nInclude București și Adunații-Copăceni\nSursă: USGS"
+            text = "Prag alertă: magnitudine 4,5 sau mai mare\nZonă urmărită: rază de 1000 km în jurul Vrancei\nInclude București și Adunații-Copăceni\nSursă: USGS"
             textSize = 16f
             setPadding(0, 0, 0, 24)
         })
