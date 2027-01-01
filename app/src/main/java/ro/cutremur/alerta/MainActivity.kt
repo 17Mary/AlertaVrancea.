@@ -4,6 +4,8 @@ import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -28,6 +30,7 @@ import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
+import com.google.firebase.messaging.FirebaseMessaging
 import androidx.core.app.NotificationManagerCompat
 import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -187,6 +190,31 @@ class MainActivity : ComponentActivity() {
                 body.addView(radiusSlider, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
                 card("SURSE AUTOMATE", "INFP • USGS • EMSC")
                 note("Setarea se salvează automat și este folosită la următoarea verificare. Pragul este magnitudinea raportată de fiecare catalog, nu intensitatea resimțită.")
+                card("NOTIFICĂRI PUSH FIREBASE", "Obține tokenul acestui telefon pentru a trimite un mesaj de test din Firebase Console.")
+                val fcmTokenView = TextView(this).apply {
+                    text = "Token FCM: încă nu a fost solicitat"
+                    textSize = 11f; setTextColor(muted); setTextIsSelectable(true)
+                    setPadding(dp(4), dp(8), dp(4), dp(8))
+                }
+                body.addView(fcmTokenView)
+                action("OBȚINE TOKEN FCM") {
+                    fcmTokenView.text = "Se solicită tokenul Firebase…"
+                    FirebaseMessaging.getInstance().token.addOnCompleteListener { task ->
+                        if (task.isSuccessful && !task.result.isNullOrBlank()) {
+                            val token = task.result
+                            getSharedPreferences("firebase_state", Context.MODE_PRIVATE).edit()
+                                .putString("fcm_registration_token", token).apply()
+                            fcmTokenView.text = "Token FCM disponibil. Apasă butonul de copiere."
+                            action("COPIAZĂ TOKEN FCM") {
+                                val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                clipboard.setPrimaryClip(ClipData.newPlainText("AlertaVrancea FCM token", token))
+                                note("Tokenul FCM a fost copiat. Păstrează-l privat și folosește-l doar în Firebase Console pentru test.")
+                            }
+                        } else {
+                            fcmTokenView.text = "Nu s-a putut obține tokenul: ${task.exception?.localizedMessage ?: "verifică Firebase și conexiunea"}"
+                        }
+                    }
+                }
             }
         }
         nav.removeAllViews()
