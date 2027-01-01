@@ -44,6 +44,7 @@ class MainActivity : ComponentActivity() {
     private val muted = Color.rgb(172,190,211)
     private lateinit var body: LinearLayout
     private lateinit var nav: LinearLayout
+    private var pendingCsv: String? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -113,6 +114,7 @@ class MainActivity : ComponentActivity() {
                 action("ULTIMELE 7 ZILE") { showHistory(7) }
                 action("ULTIMELE 30 DE ZILE") { showHistory(30) }
                 action("ULTIMELE 90 DE ZILE") { showHistory(90) }
+                action("EXPORTĂ ISTORIC CSV") { exportHistory() }
                 renderEvents(7, false)
             }
             "Pregătire" -> {
@@ -207,52 +209,70 @@ class MainActivity : ComponentActivity() {
 
     private fun showInteractiveMap() {
         title("Hartă seismică interactivă")
-        card("ZONA DE REFERINȚĂ", "Vrancea • 45,7° N, 26,6° E • rază alertă locală \${getAlertRadius()} km. Sunt afișate evenimentele salvate din România și Europa.")
+        card("ZONA DE REFERINȚĂ", "Vrancea • 45,7° N, 26,6° E • rază alertă locală \${getAlertRadius()} km. Caută localități și țări; epicentrele arată distanța față de București și Adunații-Copăceni.")
         val raw = getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
             .getString("recent_events_json", "[]") ?: "[]"
         val safeEvents = raw.replace("<", "\\u003c")
+        val radius = getAlertRadius()
         val html = """
             <!doctype html>
             <html><head><meta name="viewport" content="width=device-width, initial-scale=1.0">
             <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
             <style>
-              html,body,#map{height:100%;margin:0;background:#101d35}
+              html,body{margin:0;background:#101d35;color:#fff;font-family:Arial}
+              #map{height:390px;width:100%}
+              .search{display:flex;gap:6px;padding:8px;background:#14223b}
+              .search input{min-width:0;flex:1;padding:10px;border:0;border-radius:7px;font-size:14px}
+              .search button{padding:9px 12px;border:0;border-radius:7px;background:#32d2dc;color:#091226;font-weight:bold}
               .legend{font:13px Arial;color:#fff;background:#14223b;padding:9px 11px;border-radius:8px;line-height:1.55}
               .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#14223b;color:#fff}
               .leaflet-control-attribution{font-size:9px}
-            </style></head><body><div id="map" style="height:440px;width:100%"></div>
+            </style></head><body>
+            <div class="search"><input id="place" placeholder="Caută oraș sau țară"><button onclick="searchPlace()">CAUTĂ</button></div>
+            <div id="map"></div>
             <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
             <script>
-              if(typeof L==='undefined'){document.getElementById('map').innerHTML='<div style="padding:24px;color:white;font:16px Arial">Harta nu s-a putut încărca. Verifică internetul și apasă REÎNCARCĂ HARTA.</div>';throw new Error('Leaflet library unavailable');}
+              if(typeof L==='undefined'){document.getElementById('map').innerHTML='<div style="padding:24px;color:white">Harta nu s-a putut încărca. Verifică internetul și reîncarcă.</div>';throw new Error('Leaflet unavailable');}
               const map=L.map('map').setView([45.7,26.6],6);
-              L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
-                maxZoom:18, attribution:'&copy; OpenStreetMap contributors'
-              }).addTo(map);
-              L.circle([45.7,26.6],{radius: \${getAlertRadius()}000,color:'#32d2dc',weight:2,fillColor:'#32d2dc',fillOpacity:0.08}).addTo(map)
-                .bindPopup('Raza alertelor locale: \${getAlertRadius()} km');
-              const places=[
-                ['Vrancea',45.7,26.6],['București',44.4268,26.1025],['Adunații-Copăceni',44.255,26.09]
-              ];
-              places.forEach(p=>L.circleMarker([p[1],p[2]],{radius:6,color:'#32d2dc',fillColor:'#32d2dc',fillOpacity:1})
-                .addTo(map).bindPopup(p[0]));
+              L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+              L.circle([45.7,26.6],{radius:\${radius}000,color:'#32d2dc',weight:2,fillColor:'#32d2dc',fillOpacity:0.08}).addTo(map).bindPopup('Raza alertelor locale: \${radius} km');
+              const places=[['Vrancea',45.7,26.6],['București',44.4268,26.1025],['Adunații-Copăceni',44.255,26.09]];
+              places.forEach(p=>L.circleMarker([p[1],p[2]],{radius:6,color:'#32d2dc',fillColor:'#32d2dc',fillOpacity:1}).addTo(map).bindPopup(p[0]));
               const events=\${safeEvents};
+              const rad=x=>x*Math.PI/180;
+              function dist(a,b,c,d){const R=6371,dl=rad(c-a),dn=rad(d-b),q=Math.sin(dl/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(q));}
               let count=0;
-              try {
-                JSON.parse(events).forEach(e=>{
-                  const lat=Number(e.lat),lon=Number(e.lon),mag=Number(e.magnitude);
-                  if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(mag)||Math.abs(lat)>90||Math.abs(lon)>180)return;
-                  const color=mag>=5?'#ff5252':mag>=4?'#ffb74d':'#80cbc4';
-                  const date=new Date(Number(e.time)).toLocaleString('ro-RO');
-                  L.circleMarker([lat,lon],{radius:Math.max(5,Math.min(13,mag*1.7)),color:color,fillColor:color,fillOpacity:.75,weight:2})
-                    .addTo(map).bindPopup('<b>M '+mag.toFixed(1)+'</b><br>'+String(e.place||'Epicentru').replace(/[<>&]/g,'')+
-                      '<br>'+date+'<br>Adâncime: '+(Number.isFinite(Number(e.depth))?Number(e.depth).toFixed(1)+' km':'necunoscută')+
-                      '<br>'+String(e.source||'').replace(/[<>&]/g,''));
-                  count++;
-                });
-              } catch(err) {}
+              try{JSON.parse(events).forEach(e=>{
+                const lat=Number(e.lat),lon=Number(e.lon),mag=Number(e.magnitude);
+                if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(mag)||Math.abs(lat)>90||Math.abs(lon)>180)return;
+                const color=mag>=5?'#ff5252':mag>=4?'#ffb74d':'#80cbc4';
+                const date=new Date(Number(e.time)).toLocaleString('ro-RO');
+                const b=dist(lat,lon,44.4268,26.1025),a=dist(lat,lon,44.255,26.09);
+                const safe=s=>String(s||'').replace(/[<>&]/g,'');
+                L.circleMarker([lat,lon],{radius:Math.max(5,Math.min(13,mag*1.7)),color,fillColor:color,fillOpacity:.75,weight:2})
+                 .addTo(map).bindPopup('<b>M '+mag.toFixed(1)+'</b><br>'+safe(e.place)+'<br>'+date+
+                 '<br>Adâncime: '+(Number.isFinite(Number(e.depth))?Number(e.depth).toFixed(1)+' km':'necunoscută')+
+                 '<br>Distanță București: '+Math.round(b)+' km<br>Distanță Adunații-Copăceni: '+Math.round(a)+' km<br>'+safe(e.source));
+                count++;
+              });}catch(err){}
               const legend=L.control({position:'bottomleft'});
               legend.onAdd=()=>{const d=L.DomUtil.create('div','legend');d.innerHTML='Epicentre salvate: '+count+'<br>● M sub 4 · 🟠 M 4–4,9 · 🔴 M 5+';return d;};
               legend.addTo(map);
+              async function searchPlace(){
+                const q=document.getElementById('place').value.trim();if(!q)return;
+                const btn=document.querySelector('.search button');btn.disabled=true;btn.textContent='...';
+                try{
+                  const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(q);
+                  const response=await fetch(url,{headers:{'Accept-Language':'ro'}});
+                  const found=await response.json();
+                  if(!found.length){alert('Nu am găsit localitatea sau țara.');return;}
+                  const p=found[0],lat=Number(p.lat),lon=Number(p.lon);
+                  map.setView([lat,lon],Math.max(map.getZoom(),7));
+                  L.marker([lat,lon]).addTo(map).bindPopup(String(p.display_name).replace(/[<>&]/g,'')).openPopup();
+                }catch(err){alert('Căutarea nu este disponibilă acum. Verifică internetul.');}
+                finally{btn.disabled=false;btn.textContent='CAUTĂ';}
+              }
+              document.getElementById('place').addEventListener('keydown',e=>{if(e.key==='Enter')searchPlace();});
             </script></body></html>
         """.trimIndent()
         val web = WebView(this).apply {
@@ -262,9 +282,57 @@ class MainActivity : ComponentActivity() {
             webViewClient = WebViewClient()
             loadDataWithBaseURL("https://cdn.jsdelivr.net/", html, "text/html", "UTF-8", null)
         }
-        body.addView(web, LinearLayout.LayoutParams(-1, dp(460)).apply { bottomMargin = dp(12) })
-        note("Harta folosește OpenStreetMap. Epicentrele apar după ce sunt salvate de verificările automate; dacă nu există date, vei vedea doar localitățile și raza de alertă. Este necesară conexiune la internet pentru hartă.")
+        body.addView(web, LinearLayout.LayoutParams(-1, dp(430)).apply { bottomMargin = dp(12) })
+        note("Căutarea folosește serviciul Nominatim al OpenStreetMap. Distanțele sunt calculate în linie dreaptă, nu pe șosea. Epicentrele apar după ce sunt salvate de verificările automate.")
         action("REÎNCARCĂ HARTA") { showInteractiveMap() }
+    }
+
+    private fun exportHistory() {
+        val raw = getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
+            .getString("recent_events_json", "[]") ?: "[]"
+        val rows = mutableListOf<String>()
+        rows.add("Data;Magnitudine;Loc;Adancime_km;Latitudine;Longitudine;Sursa")
+        runCatching {
+            val array = org.json.JSONArray(raw)
+            for (i in 0 until array.length()) {
+                val e = array.optJSONObject(i) ?: continue
+                val date = java.text.SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US)
+                    .format(java.util.Date(e.optLong("time")))
+                fun csv(v: String) = "\"" + v.replace("\"", "\"\"").replace("\n", " ") + "\""
+                rows.add(listOf(
+                    csv(date), csv(String.format(Locale.US,"%.1f",e.optDouble("magnitude"))),
+                    csv(e.optString("place")), csv(e.optDouble("depth").toString()),
+                    csv(e.optDouble("lat").toString()), csv(e.optDouble("lon").toString()),
+                    csv(e.optString("source"))
+                ).joinToString(";"))
+            }
+        }
+        if (rows.size == 1) {
+            note("Nu există încă evenimente salvate pentru export.")
+            return
+        }
+        pendingCsv = "\uFEFF" + rows.joinToString("\n")
+        val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
+            addCategory(Intent.CATEGORY_OPENABLE)
+            type = "text/csv"
+            putExtra(Intent.EXTRA_TITLE, "AlertaVrancea_istoric_cutremure.csv")
+        }
+        startActivityForResult(intent, 201)
+    }
+
+    @Deprecated("Handled for compatibility with the document picker")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == 201) {
+            val csv = pendingCsv
+            pendingCsv = null
+            if (resultCode == RESULT_OK && data?.data != null && csv != null) {
+                runCatching {
+                    contentResolver.openOutputStream(data.data!!)?.use { it.write(csv.toByteArray(Charsets.UTF_8)) }
+                }.onSuccess { note("Istoricul a fost exportat în fișierul CSV ales.") }
+                 .onFailure { note("Exportul nu a reușit: \${it.message ?: "eroare necunoscută"}") }
+            }
+        }
     }
 
     private fun showHistory(days: Int) {
