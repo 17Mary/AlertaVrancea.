@@ -324,6 +324,7 @@ class MainActivity : ComponentActivity() {
         val raw = getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
             .getString("recent_events_json", "[]") ?: "[]"
         val safeEvents = raw.replace("<", "\\u003c")
+        val mapCenter = if (europeOnly) "[50.0,15.0],4" else "[45.7,26.6],6"
         val html = """
             <!doctype html>
             <html><head><meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -343,7 +344,7 @@ class MainActivity : ComponentActivity() {
             <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
             <script>
               if(typeof L==='undefined'){document.getElementById('map').innerHTML='<div style="padding:24px;color:white">Harta nu s-a putut încărca. Verifică internetul și reîncarcă.</div>';throw new Error('Leaflet unavailable');}
-              const map=L.map('map').setView(${europeOnly ? "[50.0,15.0],4" : "[45.7,26.6],6"});
+              const map=L.map('map').setView($mapCenter);
               L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
               const places=[['Vrancea',45.7,26.6],['București',44.4268,26.1025],['Adunații-Copăceni',44.255,26.09]];
               places.forEach(p=>L.circleMarker([p[1],p[2]],{radius:6,color:'#32d2dc',fillColor:'#32d2dc',fillOpacity:1}).addTo(map).bindPopup(p[0]));
