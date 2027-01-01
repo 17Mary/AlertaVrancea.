@@ -42,11 +42,19 @@ function normalizeGeoJson(data, source) {
     const c = f.geometry?.coordinates || [];
     const rawTime = p.time ?? p.Time;
     const time = typeof rawTime === "number" ? rawTime : Date.parse(rawTime || "");
-    return {
-      time, mag: Number(p.mag ?? p.Mag), lat: Number(c[1] ?? p.Lat), lon: Number(c[0] ?? p.Lon),
-      depth: Number(c[2] ?? p.Depth), place: p.place || p.Flynn_region || p.EventLocationName || "Epicentru neprecizat", source
-    };
+    const lat = Number(c[1] ?? p.Lat), lon = Number(c[0] ?? p.Lon);
+    const rawDepth = Number(c[2] ?? p.Depth);
+    const depth = Number.isFinite(rawDepth) && rawDepth >= 0 && rawDepth <= 700 ? rawDepth : NaN;
+    const place = [p.place, p.flynn_region, p.Flynn_region, p.EventLocationName, p.region, p.region_name, p.location, p.name, p.description]
+      .find(value => typeof value === "string" && value.trim() && value.trim().toLowerCase() !== "null")
+      || coordinateLabel(lat, lon);
+    return { time, mag: Number(p.mag ?? p.Mag), lat, lon, depth, place, source };
   }).filter(valid);
+}
+function coordinateLabel(lat, lon) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return "Locație necunoscută";
+  const ns = lat >= 0 ? "N" : "S", ew = lon >= 0 ? "E" : "W";
+  return `Coordonate ${Math.abs(lat).toFixed(3)}°${ns}, ${Math.abs(lon).toFixed(3)}°${ew}`;
 }
 function valid(e) {
   return Number.isFinite(e.time) && e.time > now - 20 * 60 * 1000 && e.time <= now + 60 * 1000 &&
@@ -69,8 +77,10 @@ async function collect() {
       if (!line || line.startsWith("#")) continue;
       const f = line.split("|");
       if (f.length < 13) continue;
-      const e = { time: Date.parse(f[1]), lat: Number(f[2]), lon: Number(f[3]), depth: Number(f[4]),
-        mag: Number(f[10]), place: f[12]?.trim() || "Epicentru raportat de INFP", source: "INFP" };
+      const lat = Number(f[2]), lon = Number(f[3]), rawDepth = Number(f[4]);
+      const depth = Number.isFinite(rawDepth) && rawDepth >= 0 && rawDepth <= 700 ? rawDepth : NaN;
+      const e = { time: Date.parse(f[1]), lat, lon, depth,
+        mag: Number(f[10]), place: f[12]?.trim() || coordinateLabel(lat, lon), source: "INFP" };
       if (valid(e)) events.push(e);
     }
   } catch (error) { console.error("INFP feed failed:", error.message); }
@@ -88,7 +98,7 @@ async function sendFcm(e) {
   const token = await client.getAccessToken();
   if (!token.token) throw new Error("Could not obtain Google OAuth access token");
   const mag = e.mag.toFixed(1);
-  const depth = Number.isFinite(e.depth) ? `${e.depth.toFixed(1)} km` : "necunoscută";
+  const depth = Number.isFinite(e.depth) && e.depth >= 0 && e.depth <= 700 ? `${e.depth.toFixed(1)} km` : "necunoscută";
   const body = `${e.place} • Adâncime: ${depth} • Sursă: ${e.source}`;
   const response = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
     method: "POST",
