@@ -221,7 +221,7 @@ class MainActivity : ComponentActivity() {
 
     private fun showInteractiveMap() {
         title("Hartă seismică interactivă")
-        card("ZONA DE REFERINȚĂ", "Vrancea • 45,7° N, 26,6° E • rază alertă locală \${getAlertRadius()} km. Caută localități și țări; epicentrele arată distanța față de București și Adunații-Copăceni.")
+        card("ZONA DE REFERINȚĂ", "Vrancea • România și Europa monitorizate fără limită de rază. Caută localități și țări; epicentrele arată distanța față de București și Adunații-Copăceni.")
         val raw = getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
             .getString("recent_events_json", "[]") ?: "[]"
         val safeEvents = raw.replace("<", "\\u003c")
@@ -246,7 +246,6 @@ class MainActivity : ComponentActivity() {
               if(typeof L==='undefined'){document.getElementById('map').innerHTML='<div style="padding:24px;color:white">Harta nu s-a putut încărca. Verifică internetul și reîncarcă.</div>';throw new Error('Leaflet unavailable');}
               const map=L.map('map').setView([45.7,26.6],6);
               L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
-              L.circle([45.7,26.6],{radius:\${radius}000,color:'#32d2dc',weight:2,fillColor:'#32d2dc',fillOpacity:0.08}).addTo(map).bindPopup('Raza alertelor locale: \${radius} km');
               const places=[['Vrancea',45.7,26.6],['București',44.4268,26.1025],['Adunații-Copăceni',44.255,26.09]];
               places.forEach(p=>L.circleMarker([p[1],p[2]],{radius:6,color:'#32d2dc',fillColor:'#32d2dc',fillOpacity:1}).addTo(map).bindPopup(p[0]));
               const events=\${safeEvents};
