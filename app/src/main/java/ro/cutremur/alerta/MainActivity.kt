@@ -351,7 +351,7 @@ class MainActivity : ComponentActivity() {
               const rad=x=>x*Math.PI/180;
               function dist(a,b,c,d){const R=6371,dl=rad(c-a),dn=rad(d-b),q=Math.sin(dl/2)**2+Math.cos(rad(a))*Math.cos(rad(c))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(q));}
               let count=0;
-              try{JSON.parse(events).forEach(e=>{
+              try{events.forEach(e=>{
                 const lat=Number(e.lat),lon=Number(e.lon),mag=Number(e.magnitude);
                 if(!Number.isFinite(lat)||!Number.isFinite(lon)||!Number.isFinite(mag)||Math.abs(lat)>90||Math.abs(lon)>180)return;
                 if(${europeOnly}&&(lat<34||lat>72||lon< -25||lon>45))return;
@@ -394,7 +394,7 @@ class MainActivity : ComponentActivity() {
         }
         body.addView(web, LinearLayout.LayoutParams(-1, dp(430)).apply { bottomMargin = dp(12) })
         note("Căutarea folosește serviciul Nominatim al OpenStreetMap. Distanțele sunt calculate în linie dreaptă, nu pe șosea. Epicentrele apar după ce sunt salvate de verificările automate.")
-        action("REÎNCARCĂ HARTA") { showInteractiveMap() }
+        action("REÎNCARCĂ HARTA") { showInteractiveMap(europeOnly) }
     }
 
     private fun exportHistory() {
