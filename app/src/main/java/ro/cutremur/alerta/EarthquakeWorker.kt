@@ -20,7 +20,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
             val lastAlerted = prefs.getLong("last_alerted_event", 0L)
             val events = mutableListOf<Event>()
             events += runCatching { fetchGeoJson("https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=10000&minmagnitude=4.0&orderby=time&limit=100", "USGS") }.getOrElse { emptyList() }
-            events += runCatching { fetchGeoJson("https://www.seismicportal.eu/fdsnws/event/1/query?format=json&limit=200&minmag=4.0&orderby=time", "EMSC") }.getOrElse { emptyList() }
+            events += runCatching { fetchGeoJson("https://www.seismicportal.eu/fdsnws/event/1/query?format=json&latitude=45.7&longitude=26.6&maxradius=90&limit=200&minmag=4.0&orderby=time", "EMSC") }.getOrElse { emptyList() }
             events += runCatching { fetchInfpText() }.getOrElse { emptyList() }
 
             var newestAlerted = lastAlerted
