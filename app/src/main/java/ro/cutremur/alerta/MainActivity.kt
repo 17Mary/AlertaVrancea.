@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
         }
         val navScroll = ScrollView(this).apply { isFillViewport=false; isVerticalScrollBarEnabled=false }
         navScroll.addView(nav)
-        contentRow.addView(navScroll, LinearLayout.LayoutParams(dp(76),-1))
+        contentRow.addView(navScroll, LinearLayout.LayoutParams(dp(88),-1))
         val scroll = ScrollView(this).apply { isFillViewport=true }
         body = LinearLayout(this).apply { orientation=LinearLayout.VERTICAL; setPadding(dp(14),dp(8),dp(14),dp(18)) }
         scroll.addView(body)
@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
         body.removeAllViews()
         when(page) {
             "Acasă" -> {
-                title("Fii pregătit.\\nRămâi informat.")
+                title("Fii pregătit.\nRămâi informat.")
                 card("●  MONITORIZARE ACTIVĂ","Surse automate: INFP + USGS + EMSC. Verificarea Android rulează la intervale de minimum 15 minute.")
                 card("PRAG DE ALERTĂ","Magnitudine ${getThreshold().toOneDecimal()} sau mai mare")
                 card("ACOPERIRE ALERTE", "Notificările urmăresc evenimentele raportate în România și Europa, indiferent de distanța față de Vrancea.")
@@ -206,7 +206,7 @@ class MainActivity : ComponentActivity() {
         val items=listOf("Acasă","Hartă","Epicentre","Europa","Istoric","Statistici","Pregătire","Orașe","Munți","Setări")
         items.forEach { item ->
             val b=TextView(this).apply {
-                text=when(item){"Acasă"->"⌂\nAcasă";"Hartă"->"⌖\nHartă";"Epicentre"->"〰\nEpic."; "Europa"->"🌍\nEuropa"; "Istoric"->"◷\nIstoric"; "Statistici"->"▥\nStat."; "Pregătire"->"＋\nAjutor"; "Orașe"->"▦\nOrașe";"Munți"->"△\nMunți";else->"⚙\nSetări"}
+                text=when(item){"Acasă"->"⌂\nAcasă";"Hartă"->"⌖\nHartă";"Epicentre"->"〰\nEpicentre"; "Europa"->"🌍\nEuropa"; "Istoric"->"◷\nIstoric"; "Statistici"->"▥\nStatistici"; "Pregătire"->"＋\nPregătire"; "Orașe"->"▦\nOrașe";"Munți"->"△\nMunți";else->"⚙\nSetări"}
                 gravity=android.view.Gravity.CENTER
                 textSize=10f
                 maxLines=2
