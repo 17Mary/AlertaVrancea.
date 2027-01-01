@@ -1,4 +1,5 @@
 name: Build and publish AlertaVrancea APK
+# Rebuild after earthquake display and feed normalization updates.
 
 on:
   workflow_dispatch:
