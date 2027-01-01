@@ -30,6 +30,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
         val minMagnitude = prefs.getFloat("min_magnitude", 2.0f).toDouble()
         val minMagParam = String.format(Locale.US, "%.1f", minMagnitude)
         val alertRadiusKm = prefs.getInt("alert_radius_km", 250).coerceIn(25, 1000).toDouble()
+        val alertRadiusDegrees = String.format(Locale.US, "%.3f", alertRadiusKm / 111.0)
         val since = java.time.Instant.now().minusSeconds(90L * 24L * 60L * 60L).toString()
         val encodedSince = java.net.URLEncoder.encode(since, "UTF-8")
         val events = mutableListOf<Event>()
@@ -38,14 +39,14 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
             // Zona locală Vrancea: surse globale filtrate geografic.
             runCatching {
                 fetchGeoJson(
-                    "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=250&starttime=$encodedSince&minmagnitude=$minMagParam&orderby=time&limit=100",
+                    "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=$alertRadiusKm&starttime=$encodedSince&minmagnitude=$minMagParam&orderby=time&limit=100",
                     "USGS • Vrancea",
                     minMagnitude
                 )
             },
             runCatching {
                 fetchGeoJson(
-                    "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&latitude=45.7&longitude=26.6&maxradius=2.25&starttime=$encodedSince&limit=500&minmag=$minMagParam&orderby=time",
+                    "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&latitude=45.7&longitude=26.6&maxradius=$alertRadiusDegrees&starttime=$encodedSince&limit=500&minmag=$minMagParam&orderby=time",
                     "EMSC • Vrancea",
                     minMagnitude
                 )
