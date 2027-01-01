@@ -26,18 +26,20 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
         val prefs = applicationContext.getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
         val firstCheckCutoff = System.currentTimeMillis() - 30 * 60 * 1000L
         val lastAlerted = prefs.getLong("last_alerted_event", firstCheckCutoff)
+        val minMagnitude = prefs.getFloat("min_magnitude", 2.0f).toDouble()
+        val minMagParam = String.format(Locale.US, "%.1f", minMagnitude)
         val events = mutableListOf<Event>()
 
         val results = listOf(
             runCatching {
                 fetchGeoJson(
-                    "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=250&minmagnitude=4.8&orderby=time&limit=100",
+                    "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=250&minmagnitude=$minMagParam&orderby=time&limit=100",
                     "USGS"
                 )
             },
             runCatching {
                 fetchGeoJson(
-                    "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&latitude=45.7&longitude=26.6&maxradius=2.25&limit=200&minmag=4.8&orderby=time",
+                    "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&latitude=45.7&longitude=26.6&maxradius=2.25&limit=200&minmag=$minMagParam&orderby=time",
                     "EMSC"
                 )
             },
@@ -50,7 +52,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
 
         var newestAlerted = lastAlerted
         val seen = prefs.getStringSet("seen_event_keys", emptySet())?.toMutableSet() ?: mutableSetOf()
-        for (event in events.filter { it.time > lastAlerted && it.magnitude >= 4.8 }.sortedBy { it.time }) {
+        for (event in events.filter { it.time > lastAlerted && it.magnitude >= minMagnitude }.sortedBy { it.time }) {
             val fingerprint = "${event.time / 60000}_${(event.lat * 10).toInt()}_${(event.lon * 10).toInt()}"
             if (seen.add(fingerprint)) {
                 val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale("ro", "RO")).apply {
@@ -79,7 +81,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
     private fun fetchInfpText(): List<Event> {
         val start = java.time.Instant.now().minusSeconds(48 * 60 * 60).toString()
         val encodedStart = java.net.URLEncoder.encode(start, "UTF-8")
-        val endpoint = "https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&starttime=$encodedStart&latitude=45.7&longitude=26.6&maxradius=2.25&minmag=4.8&orderby=time&limit=200"
+        val endpoint = "https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&starttime=$encodedStart&latitude=45.7&longitude=26.6&maxradius=2.25&minmag=$minMagParam&orderby=time&limit=200"
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
@@ -107,7 +109,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                     val lon = fields[3].trim().toDoubleOrNull() ?: Double.NaN
                     val depth = fields[4].trim().toDoubleOrNull() ?: Double.NaN
                     val magnitude = fields[10].trim().toDoubleOrNull() ?: Double.NaN
-                    if (time <= 0L || !magnitude.isFinite() || magnitude < 4.8) return@forEach
+                    if (time <= 0L || !magnitude.isFinite() || magnitude < minMagnitude) return@forEach
                     val place = fields[12].trim().ifBlank { "Epicentru raportat de INFP" }
                     add(Event(time, magnitude, place, depth, lat, lon, "INFP"))
                 }
@@ -147,7 +149,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                         else -> 0L
                     }
                     val magnitude = properties.optDouble("mag", properties.optDouble("Mag", Double.NaN))
-                    if (time <= 0L || !magnitude.isFinite() || magnitude < 4.8) continue
+                    if (time <= 0L || !magnitude.isFinite() || magnitude < minMagnitude) continue
                     val place = properties.optString(
                         "place",
                         properties.optString("Flynn_region", properties.optString("EventLocationName"))
