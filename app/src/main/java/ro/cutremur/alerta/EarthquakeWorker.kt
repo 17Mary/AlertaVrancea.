@@ -29,8 +29,6 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
         val lastAlerted = prefs.getLong("last_alerted_event", firstCheckCutoff)
         val minMagnitude = prefs.getFloat("min_magnitude", 2.0f).toDouble()
         val minMagParam = String.format(Locale.US, "%.1f", minMagnitude)
-        val alertRadiusKm = prefs.getInt("alert_radius_km", 250).coerceIn(25, 1000).toDouble()
-        val alertRadiusDegrees = String.format(Locale.US, "%.3f", alertRadiusKm / 111.0)
         val since = java.time.Instant.now().minusSeconds(90L * 24L * 60L * 60L).toString()
         val encodedSince = java.net.URLEncoder.encode(since, "UTF-8")
         val events = mutableListOf<Event>()
@@ -39,14 +37,14 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
             // Zona locală Vrancea: surse globale filtrate geografic.
             runCatching {
                 fetchGeoJson(
-                    "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=$alertRadiusKm&starttime=$encodedSince&minmagnitude=$minMagParam&orderby=time&limit=100",
+                    "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&starttime=$encodedSince&minmagnitude=$minMagParam&orderby=time&limit=100",
                     "USGS • Vrancea",
                     minMagnitude
                 )
             },
             runCatching {
                 fetchGeoJson(
-                    "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&latitude=45.7&longitude=26.6&maxradius=$alertRadiusDegrees&starttime=$encodedSince&limit=500&minmag=$minMagParam&orderby=time",
+                    "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&latitude=45.7&longitude=26.6&starttime=$encodedSince&limit=500&minmag=$minMagParam&orderby=time",
                     "EMSC • Vrancea",
                     minMagnitude
                 )
@@ -117,7 +115,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
 
         var newestAlerted = lastAlerted
         val seen = prefs.getStringSet("seen_event_keys", emptySet())?.toMutableSet() ?: mutableSetOf()
-        for (event in events.filter { it.time > lastAlerted && it.magnitude >= minMagnitude && distanceKm(45.7, 26.6, it.lat, it.lon) <= alertRadiusKm }.sortedBy { it.time }) {
+        for (event in events.filter { it.time > lastAlerted && it.magnitude >= minMagnitude }.sortedBy { it.time }) {
             val fingerprint = eventKey(event)
             if (seen.add(fingerprint)) {
                 val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale("ro", "RO")).apply {
@@ -142,17 +140,6 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
             .putInt("last_successful_source_count", successfulSources)
             .apply()
         return Result.success()
-    }
-
-    private fun distanceKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-        if (!lat2.isFinite() || !lon2.isFinite()) return Double.POSITIVE_INFINITY
-        val earthRadius = 6371.0
-        val dLat = Math.toRadians(lat2 - lat1)
-        val dLon = Math.toRadians(lon2 - lon1)
-        val a = kotlin.math.sin(dLat / 2) * kotlin.math.sin(dLat / 2) +
-            kotlin.math.cos(Math.toRadians(lat1)) * kotlin.math.cos(Math.toRadians(lat2)) *
-            kotlin.math.sin(dLon / 2) * kotlin.math.sin(dLon / 2)
-        return 2 * earthRadius * kotlin.math.asin(kotlin.math.sqrt(a.coerceIn(0.0, 1.0)))
     }
 
     private fun eventKey(event: Event): String =
