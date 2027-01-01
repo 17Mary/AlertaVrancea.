@@ -81,7 +81,7 @@ class MainActivity : ComponentActivity() {
             "Hartă" -> {
                 title("Hartă seismică")
                 card("ZONA DE REFERINȚĂ","Vrancea • 45,7° N, 26,6° E • rază de monitorizare 250 km")
-                note("Deschide harta interactivă OpenStreetMap. Epicentrele și cercul de 10.000 km nu sunt încă desenate în aplicație.")
+                note("Deschide harta interactivă OpenStreetMap. Epicentrele și cercul de 250 km nu sunt încă desenate în aplicație.")
                 action("DESCHIDE HARTA") { openMap("https://www.openstreetmap.org/?mlat=45.7&mlon=26.6#map=5/45.7/26.6") }
             }
             "Epicentre" -> {
@@ -146,7 +146,7 @@ class MainActivity : ComponentActivity() {
     private fun createChannel() {
         if(Build.VERSION.SDK_INT>=26) {
             val channel=NotificationChannel("earthquake_alerts","Alerte cutremur",NotificationManager.IMPORTANCE_HIGH)
-            channel.description="Alerte pentru cutremure cu magnitudine de cel puțin 4,0"
+            channel.description="Alerte pentru cutremure cu magnitudine de cel puțin 4,8"
             channel.enableVibration(true)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
