@@ -20,6 +20,7 @@ import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.SeekBar
@@ -128,9 +129,11 @@ class MainActivity : ComponentActivity() {
                 card("ÎN TIMPUL CUTREMURULUI", "Apleacă-te, adăpostește-te sub o masă solidă și ține-te de ea. Protejează capul și gâtul. Stai departe de ferestre. Nu folosi liftul.")
                 card("DUPĂ CUTREMUR", "Verifică dacă sunt răniți, oprește gazul dacă simți miros și este sigur, ieși pe scări dacă clădirea este avariată și urmează instrucțiunile autorităților.")
                 card("PLANUL FAMILIEI", "Stabiliți un loc de întâlnire, un contact din afara localității și locurile sigure din fiecare cameră.")
-                note("Informațiile sunt orientative. Într-o situație reală, urmează recomandările IGSU și ale autorităților.")
+                addPreparationChecklist()
+                note("Bifele se salvează pe telefon. Informațiile sunt orientative; în situații reale urmează recomandările IGSU și ale autorităților.")
                 action("INFORMAȚII OFICIALE IGSU") { openMap("https://www.igsu.ro/") }
             }
+            "Statistici" -> showVranceaStats()
             "Orașe" -> {
                 title("Orașe urmărite")
                 card("ROMÂNIA","București • Adunații-Copăceni • Focșani • Buzău • Ploiești • Brașov • Iași • Constanța")
@@ -203,10 +206,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         nav.removeAllViews()
-        val items=listOf("Acasă","Hartă","Epicentre","Europa","Istoric","Pregătire","Orașe","Munți","Setări")
+        val items=listOf("Acasă","Hartă","Epicentre","Europa","Istoric","Statistici","Pregătire","Orașe","Munți","Setări")
         items.forEach { item ->
             val b=TextView(this).apply {
-                text=when(item){"Acasă"->"⌂\\nAcasă";"Hartă"->"⌖\\nHartă";"Epicentre"->"〰\\nEpic."; "Europa"->"🌍\\nEuropa"; "Istoric"->"◷\\nIstoric"; "Pregătire"->"＋\\nAjutor"; "Orașe"->"▦\\nOrașe";"Munți"->"△\\nMunți";else->"⚙\\nSetări"}
+                text=when(item){"Acasă"->"⌂\\nAcasă";"Hartă"->"⌖\\nHartă";"Epicentre"->"〰\\nEpic."; "Europa"->"🌍\\nEuropa"; "Istoric"->"◷\\nIstoric"; "Statistici"->"▥\\nStat."; "Pregătire"->"＋\\nAjutor"; "Orașe"->"▦\\nOrașe";"Munți"->"△\\nMunți";else->"⚙\\nSetări"}
                 gravity=android.view.Gravity.CENTER
                 textSize=10f
                 maxLines=2
@@ -219,6 +222,103 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+
+    private fun addPreparationChecklist() {
+        title("Checklist de pregătire")
+        val items = listOf(
+            "Am apă potabilă și alimente neperisabile",
+            "Am lanternă și baterii de rezervă",
+            "Am baterie externă încărcată",
+            "Am trusă de prim ajutor și medicamente personale",
+            "Am copii ale documentelor și bani cash",
+            "Știu unde sunt locurile sigure în locuință",
+            "Familia are stabilit un loc de întâlnire",
+            "Avem un contact de legătură din afara localității"
+        )
+        val prefs = getSharedPreferences("preparedness_checklist", Context.MODE_PRIVATE)
+        val summary = TextView(this).apply {
+            textSize = 14f; setTextColor(cyan); setTypeface(null, Typeface.BOLD)
+            setPadding(dp(4), dp(4), dp(4), dp(10))
+        }
+        fun refreshSummary() {
+            val done = items.indices.count { prefs.getBoolean("item_$it", false) }
+            summary.text = "Pregătire: $done din \${items.size} completate"
+        }
+        body.addView(summary)
+        items.forEachIndexed { index, label ->
+            val check = CheckBox(this).apply {
+                text = label; textSize = 14f; setTextColor(white)
+                buttonTintList = android.content.res.ColorStateList.valueOf(cyan)
+                isChecked = prefs.getBoolean("item_$index", false)
+                setPadding(dp(4), dp(5), dp(4), dp(5))
+                setOnCheckedChangeListener { _, checked ->
+                    prefs.edit().putBoolean("item_$index", checked).apply()
+                    refreshSummary()
+                }
+            }
+            body.addView(check, LinearLayout.LayoutParams(-1, -2))
+        }
+        refreshSummary()
+    }
+
+    private fun showVranceaStats() {
+        title("Statistici seismice – Vrancea")
+        val raw = getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
+            .getString("recent_events_json", "[]") ?: "[]"
+        val cutoff30 = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000
+        val cutoff90 = System.currentTimeMillis() - 90L * 24 * 60 * 60 * 1000
+        val unique = linkedMapOf<String, org.json.JSONObject>()
+        runCatching {
+            val array = org.json.JSONArray(raw)
+            for (i in 0 until array.length()) {
+                val event = array.optJSONObject(i) ?: continue
+                if (!event.optString("source").contains("Vrancea")) continue
+                val time = event.optLong("time")
+                val lat = event.optDouble("lat", Double.NaN)
+                val lon = event.optDouble("lon", Double.NaN)
+                val mag = event.optDouble("magnitude", Double.NaN)
+                if (time <= 0L || !lat.isFinite() || !lon.isFinite() || !mag.isFinite()) continue
+                val key = "\${time / 60000}_\${(lat * 10).toInt()}_\${(lon * 10).toInt()}"
+                unique.putIfAbsent(key, event)
+            }
+        }
+        val events = unique.values.toList()
+        val last30 = events.filter { it.optLong("time") >= cutoff30 }
+        val last90 = events.filter { it.optLong("time") >= cutoff90 }
+        val strongest = events.maxByOrNull { it.optDouble("magnitude", 0.0) }
+        card("ULTIMELE 30 DE ZILE", "\${last30.size} evenimente salvate din fluxurile etichetate Vrancea.")
+        card("ULTIMELE 90 DE ZILE", "\${last90.size} evenimente salvate din fluxurile etichetate Vrancea.")
+        card("CEL MAI PUTERNIC EVENIMENT SALVAT",
+            strongest?.let { "M \${String.format(Locale.US, "%.1f", it.optDouble("magnitude"))} • \${it.optString("place")}" }
+                ?: "Nu există încă date Vrancea salvate.")
+        note("Statisticile se calculează din evenimentele deja primite și salvate pe acest telefon. Nu reprezintă un catalog seismic complet și nu sunt prognoze.")
+        action("DESCHIDE ISTORICUL VRANCEA") { showVranceaHistory() }
+    }
+
+    private fun showVranceaHistory() {
+        body.removeAllViews()
+        title("Istoric – Vrancea")
+        val raw = getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
+            .getString("recent_events_json", "[]") ?: "[]"
+        val events = mutableListOf<org.json.JSONObject>()
+        runCatching {
+            val array = org.json.JSONArray(raw)
+            for (i in 0 until array.length()) {
+                val event = array.optJSONObject(i) ?: continue
+                if (event.optString("source").contains("Vrancea") &&
+                    event.optDouble("magnitude", 0.0) >= getThreshold()) events.add(event)
+            }
+        }
+        val sorted = events.sortedByDescending { it.optLong("time") }
+        card("EVENIMENTE VRANCEA", "\${sorted.size} înregistrări care respectă pragul M \${getThreshold().toOneDecimal()}.")
+        sorted.take(100).forEach { event ->
+            val date = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", Locale("ro", "RO"))
+                .format(java.util.Date(event.optLong("time")))
+            card("M \${String.format(Locale.US, "%.1f", event.optDouble("magnitude"))} • $date",
+                "\${event.optString("place")} • \${event.optString("source")}")
+        }
+        action("ÎNAPOI LA STATISTICI") { showPage("Statistici") }
+    }
 
     private fun showInteractiveMap() {
         title("Hartă seismică interactivă")
