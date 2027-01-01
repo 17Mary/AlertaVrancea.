@@ -12,66 +12,103 @@ import java.util.Locale
 import java.util.TimeZone
 
 class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
-    private data class Event(val time: Long, val magnitude: Double, val place: String, val depth: Double, val lat: Double, val lon: Double, val source: String)
+    private data class Event(
+        val time: Long,
+        val magnitude: Double,
+        val place: String,
+        val depth: Double,
+        val lat: Double,
+        val lon: Double,
+        val source: String
+    )
 
     override fun doWork(): Result {
-        return try {
-            val prefs = applicationContext.getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
-            val lastAlerted = prefs.getLong("last_alerted_event", 0L)
-            val events = mutableListOf<Event>()
-            events += runCatching { fetchGeoJson("https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=10000&minmagnitude=4.0&orderby=time&limit=100", "USGS") }.getOrElse { emptyList() }
-            events += runCatching { fetchGeoJson("https://www.seismicportal.eu/fdsnws/event/1/query?format=json&latitude=45.7&longitude=26.6&maxradius=90&limit=200&minmag=4.0&orderby=time", "EMSC") }.getOrElse { emptyList() }
-            events += runCatching { fetchInfpText() }.getOrElse { emptyList() }
+        val prefs = applicationContext.getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
+        val firstCheckCutoff = System.currentTimeMillis() - 30 * 60 * 1000L
+        val lastAlerted = prefs.getLong("last_alerted_event", firstCheckCutoff)
+        val events = mutableListOf<Event>()
 
-            var newestAlerted = lastAlerted
-            val seen = prefs.getStringSet("seen_event_keys", emptySet())?.toMutableSet() ?: mutableSetOf()
-            for (event in events.filter { it.time > lastAlerted && it.magnitude >= 4.0 }.sortedBy { it.time }) {
-                val fingerprint = "${event.time / 60000}_${(event.lat * 10).toInt()}_${(event.lon * 10).toInt()}"
-                if (seen.add(fingerprint)) {
-                    val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale("ro", "RO")).apply { timeZone = TimeZone.getDefault() }
-                    val depthText = if (event.depth.isFinite()) String.format(Locale.US, "%.1f km", event.depth) else "necunoscută"
-                    val magText = String.format(Locale.US, "%.1f", event.magnitude)
-                    MainActivity.alert(applicationContext, "CUTREMUR M $magText", "${event.place}\nAdâncime: $depthText\nData: ${dateFormat.format(Date(event.time))}\nSursă: ${event.source}")
+        val results = listOf(
+            runCatching {
+                fetchGeoJson(
+                    "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=250&minmagnitude=4.8&orderby=time&limit=100",
+                    "USGS"
+                )
+            },
+            runCatching {
+                fetchGeoJson(
+                    "https://www.seismicportal.eu/fdsnws/event/1/query?format=json&latitude=45.7&longitude=26.6&maxradius=2.25&limit=200&minmag=4.8&orderby=time",
+                    "EMSC"
+                )
+            },
+            runCatching { fetchInfpText() }
+        )
+
+        val successfulSources = results.count { it.isSuccess }
+        results.forEach { result -> result.getOrNull()?.let { events.addAll(it) } }
+        if (successfulSources == 0) return Result.retry()
+
+        var newestAlerted = lastAlerted
+        val seen = prefs.getStringSet("seen_event_keys", emptySet())?.toMutableSet() ?: mutableSetOf()
+        for (event in events.filter { it.time > lastAlerted && it.magnitude >= 4.8 }.sortedBy { it.time }) {
+            val fingerprint = "${event.time / 60000}_${(event.lat * 10).toInt()}_${(event.lon * 10).toInt()}"
+            if (seen.add(fingerprint)) {
+                val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale("ro", "RO")).apply {
+                    timeZone = TimeZone.getDefault()
                 }
-                if (event.time > newestAlerted) newestAlerted = event.time
+                val depthText = if (event.depth.isFinite()) String.format(Locale.US, "%.1f km", event.depth) else "necunoscută"
+                val magText = String.format(Locale.US, "%.1f", event.magnitude)
+                MainActivity.alert(
+                    applicationContext,
+                    "CUTREMUR M $magText",
+                    "${event.place}\nAdâncime: $depthText\nData: ${dateFormat.format(Date(event.time))}\nSursă: ${event.source}"
+                )
             }
-            prefs.edit().putLong("last_alerted_event", newestAlerted)
-                .putStringSet("seen_event_keys", seen.toList().takeLast(300).toSet())
-                .putLong("last_successful_check", System.currentTimeMillis()).apply()
-            Result.success()
-        } catch (_: Exception) {
-            Result.retry()
+            if (event.time > newestAlerted) newestAlerted = event.time
         }
+
+        prefs.edit()
+            .putLong("last_alerted_event", newestAlerted)
+            .putStringSet("seen_event_keys", seen.toList().takeLast(300).toSet())
+            .putLong("last_successful_check", System.currentTimeMillis())
+            .putInt("last_successful_source_count", successfulSources)
+            .apply()
+        return Result.success()
     }
 
     private fun fetchInfpText(): List<Event> {
         val start = java.time.Instant.now().minusSeconds(48 * 60 * 60).toString()
-        val endpoint = "https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&starttime=${java.net.URLEncoder.encode(start, "UTF-8")}&latitude=45.7&longitude=26.6&maxradius=90&minmagnitude=4.0&orderby=time&limit=200"
+        val encodedStart = java.net.URLEncoder.encode(start, "UTF-8")
+        val endpoint = "https://eida-sc3.infp.ro/fdsnws/event/1/query?format=text&starttime=$encodedStart&latitude=45.7&longitude=26.6&maxradius=2.25&minmag=4.8&orderby=time&limit=200"
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 12000
-                readTimeout = 12000
+                connectTimeout = 15000
+                readTimeout = 15000
                 requestMethod = "GET"
-                setRequestProperty("User-Agent", "AlertaVranceaAndroid/1.1")
+                setRequestProperty("User-Agent", "AlertaVranceaAndroid/1.2")
                 setRequestProperty("Accept", "text/plain")
             }
+            if (connection.responseCode !in 200..299) throw IllegalStateException("INFP HTTP ${connection.responseCode}")
             val body = connection.inputStream.bufferedReader().use { it.readText() }
             buildList {
                 body.lineSequence().filter { it.isNotBlank() && !it.startsWith("#") }.forEach { line ->
                     val fields = line.split("|")
-                    if (fields.size < 11) return@forEach
+                    if (fields.size < 13) return@forEach
                     val time = try {
                         val rawTime = fields[1].trim()
-                        try { java.time.Instant.parse(rawTime).toEpochMilli() }
-                        catch (_: Exception) { java.time.LocalDateTime.parse(rawTime).toInstant(java.time.ZoneOffset.UTC).toEpochMilli() }
+                        try {
+                            java.time.Instant.parse(rawTime).toEpochMilli()
+                        } catch (_: Exception) {
+                            java.time.LocalDateTime.parse(rawTime).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+                        }
                     } catch (_: Exception) { 0L }
                     val lat = fields[2].trim().toDoubleOrNull() ?: Double.NaN
                     val lon = fields[3].trim().toDoubleOrNull() ?: Double.NaN
                     val depth = fields[4].trim().toDoubleOrNull() ?: Double.NaN
                     val magnitude = fields[10].trim().toDoubleOrNull() ?: Double.NaN
-                    if (time <= 0L || !magnitude.isFinite() || magnitude < 4.0) return@forEach
-                    val place = fields.getOrNull(12)?.trim()?.takeIf { it.isNotBlank() } ?: "România / regiune INFP"
+                    if (time <= 0L || !magnitude.isFinite() || magnitude < 4.8) return@forEach
+                    val place = fields[12].trim().ifBlank { "Epicentru raportat de INFP" }
                     add(Event(time, magnitude, place, depth, lat, lon, "INFP"))
                 }
             }
@@ -84,12 +121,13 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
         var connection: HttpURLConnection? = null
         return try {
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 12000
-                readTimeout = 12000
+                connectTimeout = 15000
+                readTimeout = 15000
                 requestMethod = "GET"
-                setRequestProperty("User-Agent", "AlertaVranceaAndroid/1.1")
+                setRequestProperty("User-Agent", "AlertaVranceaAndroid/1.2")
                 setRequestProperty("Accept", "application/json")
             }
+            if (connection.responseCode !in 200..299) throw IllegalStateException("$source HTTP ${connection.responseCode}")
             val body = connection.inputStream.bufferedReader().use { it.readText() }
             val features = JSONObject(body).optJSONArray("features") ?: return emptyList()
             buildList {
@@ -103,12 +141,17 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                     val timeValue = properties.opt("time") ?: properties.opt("Time")
                     val time = when (timeValue) {
                         is Number -> timeValue.toLong()
-                        is String -> try { java.time.Instant.parse(timeValue).toEpochMilli() } catch (_: Exception) { 0L }
+                        is String -> try {
+                            java.time.Instant.parse(timeValue).toEpochMilli()
+                        } catch (_: Exception) { 0L }
                         else -> 0L
                     }
                     val magnitude = properties.optDouble("mag", properties.optDouble("Mag", Double.NaN))
-                    if (time <= 0L || !magnitude.isFinite() || magnitude < 4.0) continue
-                    val place = properties.optString("place", properties.optString("Flynn_region", properties.optString("EventLocationName"))).takeIf { it.isNotBlank() && it != "null" } ?: "Epicentru neprecizat"
+                    if (time <= 0L || !magnitude.isFinite() || magnitude < 4.8) continue
+                    val place = properties.optString(
+                        "place",
+                        properties.optString("Flynn_region", properties.optString("EventLocationName"))
+                    ).takeIf { it.isNotBlank() && it != "null" } ?: "Epicentru neprecizat"
                     add(Event(time, magnitude, place, depth, lat, lon, source))
                 }
             }
