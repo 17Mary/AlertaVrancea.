@@ -20,6 +20,8 @@ import android.os.VibratorManager
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.widget.SeekBar
+import java.util.Locale
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.core.app.ActivityCompat
@@ -71,7 +73,7 @@ class MainActivity : ComponentActivity() {
             "Acasă" -> {
                 title("Fii pregătit.\\nRămâi informat.")
                 card("●  MONITORIZARE ACTIVĂ","Surse automate: USGS + EMSC. Verificarea Android rulează la intervale de minimum 15 minute.")
-                card("PRAG DE ALERTĂ","Magnitudine 4,8 sau mai mare")
+                card("PRAG DE ALERTĂ","Magnitudine ${getThreshold().toOneDecimal()} sau mai mare")
                 card("RAZĂ DE MONITORIZARE","250 km în jurul zonei Vrancea – include București și Adunații-Copăceni")
                 card("SURSE SEISMICE","INFP • USGS • EMSC – verificare automată a celor trei cataloage")
                 action("DESCHIDE INFP ROMÂNIA") { openMap("https://www.infp.ro/") }
@@ -105,11 +107,34 @@ class MainActivity : ComponentActivity() {
             }
             else -> {
                 title("Setări monitorizare")
-                card("PRAG","4,8 Mw")
-                card("RAZĂ","250 km")
-                card("SURSE AUTOMATE","INFP • USGS • EMSC")
-                card("INFP","Catalog FDSN INFP – interogare automată a evenimentelor seismice.")
-                note("Pragul și raza sunt configurate pentru 4,8 Mw și 250 km. Verificările pot întârzia în funcție de Android și de disponibilitatea surselor.")
+                val threshold = getThreshold()
+                card("MAGNITUDINE MINIMĂ", "Alertă de la M ${threshold.toOneDecimal()} în sus")
+                note("Alege pragul. Pentru testare poți coborî la M 2,0. Un prag mai mic va produce mai multe notificări.")
+                val value = TextView(this).apply {
+                    text = "Prag selectat: M ${threshold.toOneDecimal()}"
+                    textSize = 16f; setTextColor(white); setTypeface(null, Typeface.BOLD)
+                    setPadding(dp(4), dp(4), dp(4), dp(8))
+                }
+                body.addView(value)
+                val slider = SeekBar(this).apply {
+                    max = 50
+                    progress = ((threshold - 2.0) * 10).toInt().coerceIn(0, 50)
+                    setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                        override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                            val selected = 2.0 + progress / 10.0
+                            value.text = "Prag selectat: M ${selected.toOneDecimal()}"
+                            if (fromUser) getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
+                                .edit().putFloat("min_magnitude", selected.toFloat()).apply()
+                        }
+                        override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                        override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+                    })
+                }
+                body.addView(slider, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
+                card("INTERVAL", "Verificare automată la intervale de minimum 15 minute (în funcție de Android).")
+                card("RAZĂ", "250 km în jurul zonei Vrancea")
+                card("SURSE AUTOMATE", "INFP • USGS • EMSC")
+                note("Setarea se salvează automat și este folosită la următoarea verificare. Pragul este magnitudinea raportată de fiecare catalog, nu intensitatea resimțită.")
             }
         }
         nav.removeAllViews()
@@ -126,6 +151,11 @@ class MainActivity : ComponentActivity() {
             nav.addView(b,LinearLayout.LayoutParams(0,-2,1f))
         }
     }
+
+    private fun getThreshold(): Double =
+        getSharedPreferences("earthquake_state", Context.MODE_PRIVATE).getFloat("min_magnitude", 2.0f).toDouble()
+
+    private fun Double.toOneDecimal(): String = String.format(Locale.US, "%.1f", this)
 
     private fun title(value:String) { body.addView(TextView(this).apply { text=value; textSize=28f; setTextColor(white); setTypeface(null,Typeface.BOLD); setPadding(0,dp(12),0,dp(18)) }) }
     private fun card(label:String,value:String) {
