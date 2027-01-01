@@ -11,7 +11,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
     override fun doWork(): Result {
         var connection: HttpURLConnection? = null
         return try {
-            val endpoint = "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=150&minmagnitude=5&orderby=time&limit=30"
+            val endpoint = "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&latitude=45.7&longitude=26.6&maxradiuskm=180&minmagnitude=4.8&orderby=time&limit=50"
             connection = (URL(endpoint).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15000
                 readTimeout = 15000
@@ -28,7 +28,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                 val properties = feature.optJSONObject("properties") ?: continue
                 val eventTime = properties.optLong("time", 0L)
                 val magnitude = properties.optDouble("mag", 0.0)
-                if (eventTime <= lastAlerted || magnitude < 5.0) continue
+                if (eventTime <= lastAlerted || magnitude < 4.8) continue
                 val coordinates = feature.optJSONObject("geometry")?.optJSONArray("coordinates")
                 val depth = if (coordinates != null && coordinates.length() > 2) coordinates.optDouble(2) else Double.NaN
                 val place = properties.optString("place", "Zona Vrancea")
