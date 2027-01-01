@@ -71,16 +71,16 @@ class MainActivity : ComponentActivity() {
             "Acasă" -> {
                 title("Fii pregătit.\\nRămâi informat.")
                 card("●  MONITORIZARE ACTIVĂ","Surse automate: USGS + EMSC. Verificarea Android rulează la intervale de minimum 15 minute.")
-                card("PRAG DE ALERTĂ","Magnitudine 4,0 Mw sau mai mare")
-                card("RAZĂ DE MONITORIZARE","10.000 km în jurul zonei Vrancea")
-                card("SURSE SEISMICE","USGS – global • EMSC – Europa și Mediterana • INFP – portal oficial consultabil")
+                card("PRAG DE ALERTĂ","Magnitudine 4,8 sau mai mare")
+                card("RAZĂ DE MONITORIZARE","250 km în jurul zonei Vrancea – include București și Adunații-Copăceni")
+                card("SURSE SEISMICE","INFP • USGS • EMSC – verificare automată a celor trei cataloage")
                 action("DESCHIDE INFP ROMÂNIA") { openMap("https://www.infp.ro/") }
                 action("TESTEAZĂ ALARMA") { alert(this,"TEST ALARMĂ","Notificările și vibrația funcționează.") }
-                note("INFP nu oferă în prezent un API public documentat pentru conectare automată directă; de aceea nu îl marcăm ca sursă automată. Verificările Android pot întârzia și aplicația nu garantează alertarea înainte de sosirea undelor seismice.")
+                note("Verificările automate rulează prin Android WorkManager, la intervale de minimum 15 minute, în funcție de sistem și conexiune. Aplicația nu este un sistem de avertizare timpurie și nu poate garanta notificarea înainte de sosirea undelor seismice.")
             }
             "Hartă" -> {
                 title("Hartă seismică")
-                card("ZONA DE REFERINȚĂ","Vrancea • 45,7° N, 26,6° E • rază de monitorizare 10.000 km")
+                card("ZONA DE REFERINȚĂ","Vrancea • 45,7° N, 26,6° E • rază de monitorizare 250 km")
                 note("Deschide harta interactivă OpenStreetMap. Epicentrele și cercul de 10.000 km nu sunt încă desenate în aplicație.")
                 action("DESCHIDE HARTA") { openMap("https://www.openstreetmap.org/?mlat=45.7&mlon=26.6#map=5/45.7/26.6") }
             }
@@ -105,11 +105,11 @@ class MainActivity : ComponentActivity() {
             }
             else -> {
                 title("Setări monitorizare")
-                card("PRAG","4,0 Mw")
-                card("RAZĂ","10.000 km")
-                card("SURSE AUTOMATE","USGS – global; EMSC – Europa și Mediterana")
-                card("INFP","Portal oficial pentru monitorizarea seismică din România; integrarea automată necesită un flux public sau acces autorizat.")
-                note("Setările sunt momentan fixe în această versiune.")
+                card("PRAG","4,8 Mw")
+                card("RAZĂ","250 km")
+                card("SURSE AUTOMATE","INFP • USGS • EMSC")
+                card("INFP","Catalog FDSN INFP – interogare automată a evenimentelor seismice.")
+                note("Pragul și raza sunt configurate pentru 4,8 Mw și 250 km. Verificările pot întârzia în funcție de Android și de disponibilitatea surselor.")
             }
         }
         nav.removeAllViews()
