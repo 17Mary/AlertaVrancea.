@@ -11,9 +11,24 @@ const state = fs.existsSync(statePath) ? JSON.parse(fs.readFileSync(statePath, "
 const seen = new Set(Object.keys(state));
 
 async function getJson(url) {
-  const response = await fetch(url, { headers: { "User-Agent": "AlertaVrancea/1.0", "Accept": "application/json" } });
-  if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
-  return response.json();
+  let lastError;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const response = await fetch(url, {
+        headers: { "User-Agent": "AlertaVrancea/1.0", "Accept": "application/json" },
+        signal: AbortSignal.timeout(15000)
+      });
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const body = await response.text();
+      if (!body.trim()) throw new Error("empty response");
+      try { return JSON.parse(body); }
+      catch { throw new Error("invalid or incomplete JSON response"); }
+    } catch (error) {
+      lastError = error;
+      if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 1500));
+    }
+  }
+  throw new Error(`EMSC/USGS request failed after retry: ${lastError?.message || "unknown error"}`);
 }
 async function getText(url) {
   const response = await fetch(url, { headers: { "User-Agent": "AlertaVrancea/1.0", "Accept": "text/plain" } });
