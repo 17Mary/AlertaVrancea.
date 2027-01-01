@@ -92,6 +92,32 @@ class MainActivity : ComponentActivity() {
                 note("Lista interactivă cu epicentre în aplicație urmează să fie conectată. Până atunci poți consulta catalogul oficial.")
                 action("VEZI CUTREMURE USGS") { openMap("https://earthquake.usgs.gov/earthquakes/map/") }
             }
+            "Europa" -> {
+                title("Monitorizare Europa")
+                card("ACOPERIRE", "USGS + EMSC • evenimente raportate în ultimele 48 de ore, fără limită de rază.")
+                card("PRAG ACTIV", "M ${getThreshold().toOneDecimal()} sau mai mare")
+                renderEvents(2, true)
+                note("INFP rămâne sursa dedicată zonei României. Datele europene depind de publicarea și disponibilitatea cataloagelor USGS și EMSC.")
+                action("DESCHIDE HARTA USGS") { openMap("https://earthquake.usgs.gov/earthquakes/map/") }
+            }
+            "Istoric" -> {
+                title("Istoric cutremure")
+                card("EVENIMENTE SALVATE", "Istoricul se completează după verificările automate reușite.")
+                action("ULTIMELE 7 ZILE") { showHistory(7) }
+                action("ULTIMELE 30 DE ZILE") { showHistory(30) }
+                action("ULTIMELE 90 DE ZILE") { showHistory(90) }
+                renderEvents(7, false)
+            }
+            "Pregătire" -> {
+                title("Pregătire pentru cutremur")
+                card("URGENȚE", "112 – numărul unic de urgență. Sună doar dacă există o urgență reală.")
+                card("RUCSAC DE URGENȚĂ", "Apă potabilă • alimente neperisabile • lanternă și baterii • radio • baterie externă • medicamente personale • trusă de prim ajutor • copii acte • bani cash.")
+                card("ÎN TIMPUL CUTREMURULUI", "Apleacă-te, adăpostește-te sub o masă solidă și ține-te de ea. Protejează capul și gâtul. Stai departe de ferestre. Nu folosi liftul.")
+                card("DUPĂ CUTREMUR", "Verifică dacă sunt răniți, oprește gazul dacă simți miros și este sigur, ieși pe scări dacă clădirea este avariată și urmează instrucțiunile autorităților.")
+                card("PLANUL FAMILIEI", "Stabiliți un loc de întâlnire, un contact din afara localității și locurile sigure din fiecare cameră.")
+                note("Informațiile sunt orientative. Într-o situație reală, urmează recomandările IGSU și ale autorităților.")
+                action("INFORMAȚII OFICIALE IGSU") { openMap("https://www.igsu.ro/") }
+            }
             "Orașe" -> {
                 title("Orașe urmărite")
                 card("ROMÂNIA","București • Adunații-Copăceni • Focșani • Buzău • Ploiești • Brașov • Iași • Constanța")
@@ -138,10 +164,10 @@ class MainActivity : ComponentActivity() {
             }
         }
         nav.removeAllViews()
-        val items=listOf("Acasă","Hartă","Epicentre","Orașe","Munți","Setări")
+        val items=listOf("Acasă","Hartă","Epicentre","Europa","Istoric","Pregătire","Orașe","Munți","Setări")
         items.forEach { item ->
             val b=TextView(this).apply {
-                text=when(item){"Acasă"->"⌂\\nAcasă";"Hartă"->"⌖\\nHartă";"Epicentre"->"〰\\nEpic."; "Orașe"->"▦\\nOrașe";"Munți"->"△\\nMunți";else->"⚙\\nSetări"}
+                text=when(item){"Acasă"->"⌂\\nAcasă";"Hartă"->"⌖\\nHartă";"Epicentre"->"〰\\nEpic."; "Europa"->"🌍\\nEuropa"; "Istoric"->"◷\\nIstoric"; "Pregătire"->"＋\\nAjutor"; "Orașe"->"▦\\nOrașe";"Munți"->"△\\nMunți";else->"⚙\\nSetări"}
                 gravity=android.view.Gravity.CENTER
                 textSize=10f
                 setTextColor(if(item==page) cyan else muted)
@@ -152,7 +178,48 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun getThreshold(): Double =
+
+    private fun showHistory(days: Int) {
+        body.removeAllViews()
+        title("Istoric – ultimele $days zile")
+        renderEvents(days, false)
+        action("ÎNAPOI LA ISTORIC") { showPage("Istoric") }
+    }
+
+    private fun renderEvents(days: Int, europeOnly: Boolean) {
+        val prefs = getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
+        val raw = prefs.getString("recent_events_json", null)
+        if (raw.isNullOrBlank()) {
+            note("Nu există încă evenimente salvate. Deschide aplicația cu internet și așteaptă prima verificare automată.")
+            return
+        }
+        val cutoff = System.currentTimeMillis() - days * 24L * 60L * 60L * 1000L
+        val items = mutableListOf<org.json.JSONObject>()
+        runCatching {
+            val array = org.json.JSONArray(raw)
+            for (i in 0 until array.length()) {
+                val item = array.optJSONObject(i) ?: continue
+                if (item.optLong("time") < cutoff) continue
+                if (item.optDouble("magnitude", 0.0) < getThreshold()) continue
+                if (europeOnly && !item.optString("source").contains("Europa")) continue
+                items.add(item)
+            }
+        }
+        val sorted = items.sortedByDescending { it.optLong("time") }
+        card("REZULTAT", "${sorted.size} evenimente înregistrate în perioada selectată")
+        if (sorted.isEmpty()) {
+            note("Nu au fost găsite evenimente salvate care să respecte pragul actual. Istoricul începe să se completeze după verificările automate.")
+            return
+        }
+        sorted.take(100).forEach { item ->
+            val date = java.text.SimpleDateFormat("dd.MM.yyyy HH:mm", Locale("ro", "RO")).format(java.util.Date(item.optLong("time")))
+            val mag = String.format(Locale.US, "%.1f", item.optDouble("magnitude"))
+            val depth = item.optDouble("depth", Double.NaN)
+            val depthText = if (depth.isFinite()) String.format(Locale.US, "%.1f km", depth) else "adâncime necunoscută"
+            card("M $mag • $date", "${item.optString("place")}\n$depthText • ${item.optString("source")}")
+        }
+    }
+\n    private fun getThreshold(): Double =
         getSharedPreferences("earthquake_state", Context.MODE_PRIVATE).getFloat("min_magnitude", 2.0f).toDouble()
 
     private fun Double.toOneDecimal(): String = String.format(Locale.US, "%.1f", this)
