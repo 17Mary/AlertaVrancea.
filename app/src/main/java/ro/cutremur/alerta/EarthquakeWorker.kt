@@ -115,6 +115,12 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
         return Result.success()
     }
 
+    private fun coordinateLabel(lat: Double, lon: Double): String {
+        val ns = if (lat >= 0) "N" else "S"
+        val ew = if (lon >= 0) "E" else "W"
+        return "Coordonate ${String.format(Locale.US, "%.3f°%s, %.3f°%s", kotlin.math.abs(lat), ns, kotlin.math.abs(lon), ew)}"
+    }
+
     private fun eventKey(event: Event): String =
         "${event.time / 60000}_${(event.lat * 10).toInt()}_${(event.lon * 10).toInt()}"
 
@@ -145,8 +151,12 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                     val depth = fields[4].trim().toDoubleOrNull() ?: Double.NaN
                     val magnitude = fields[10].trim().toDoubleOrNull() ?: Double.NaN
                     if (time <= 0L || !magnitude.isFinite() || magnitude < minMagnitude) return@forEach
-                    val place = fields[12].trim().ifBlank { "Epicentru raportat de INFP" }
-                    add(Event(time, magnitude, place, depth, lat, lon, "INFP"))
+                    if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) return@forEach
+                    val place = fields.getOrNull(12)?.trim().orEmpty()
+                        .takeIf { it.isNotBlank() && !it.equals("null", true) }
+                        ?: coordinateLabel(lat, lon)
+                    val validDepth = depth.takeIf { it.isFinite() && it in 0.0..700.0 } ?: Double.NaN
+                    add(Event(time, magnitude, place, validDepth, lat, lon, "INFP"))
                 }
             }
         } finally { connection?.disconnect() }
@@ -170,7 +180,8 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                     val coordinates = feature.optJSONObject("geometry")?.optJSONArray("coordinates")
                     val lat = coordinates?.optDouble(1) ?: properties.optDouble("Lat", Double.NaN)
                     val lon = coordinates?.optDouble(0) ?: properties.optDouble("Lon", Double.NaN)
-                    val depth = coordinates?.optDouble(2) ?: properties.optDouble("Depth", Double.NaN)
+                    val rawDepth = coordinates?.optDouble(2) ?: properties.optDouble("Depth", Double.NaN)
+                    val depth = rawDepth.takeIf { it.isFinite() && it in 0.0..700.0 } ?: Double.NaN
                     val timeValue = properties.opt("time") ?: properties.opt("Time")
                     val time = when (timeValue) {
                         is Number -> timeValue.toLong()
@@ -179,9 +190,12 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
                     }
                     val magnitude = properties.optDouble("mag", properties.optDouble("Mag", Double.NaN))
                     if (time <= 0L || !magnitude.isFinite() || magnitude < minMagnitude) continue
-                    val place = properties.optString(
-                        "place", properties.optString("Flynn_region", properties.optString("EventLocationName"))
-                    ).takeIf { it.isNotBlank() && it != "null" } ?: "Epicentru neprecizat"
+                    if (!lat.isFinite() || !lon.isFinite() || lat !in -90.0..90.0 || lon !in -180.0..180.0) continue
+                    val place = sequenceOf("place", "flynn_region", "Flynn_region", "EventLocationName",
+                        "region", "region_name", "location", "name", "description")
+                        .map { properties.optString(it, "").trim() }
+                        .firstOrNull { it.isNotBlank() && !it.equals("null", true) }
+                        ?: coordinateLabel(lat, lon)
                     add(Event(time, magnitude, place, depth, lat, lon, source))
                 }
             }
