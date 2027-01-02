@@ -28,7 +28,7 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
         // Recheck the latest 30 minutes on every run. Catalogs can publish events late
         // or return them out of order, so a single global timestamp must not suppress them.
         val alertCutoff = System.currentTimeMillis() - 30L * 60L * 1000L
-        val minMagnitude = prefs.getFloat("min_magnitude", 4.8f).toDouble()
+        val minMagnitude = prefs.getFloat("min_magnitude", 2.0f).toDouble()
         val minMagParam = String.format(Locale.US, "%.1f", minMagnitude)
         val since = java.time.Instant.now().minusSeconds(90L * 24L * 60L * 60L).toString()
         val encodedSince = java.net.URLEncoder.encode(since, "UTF-8")
