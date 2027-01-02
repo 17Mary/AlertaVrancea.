@@ -483,7 +483,12 @@ class MainActivity : ComponentActivity() {
                 val item = array.optJSONObject(i) ?: continue
                 if (item.optLong("time") < cutoff) continue
                 if (item.optDouble("magnitude", 0.0) < getThreshold()) continue
-                if (europeOnly && !item.optString("source").contains("Europa")) continue
+                if (europeOnly) {
+                    val lat = item.optDouble("lat", Double.NaN)
+                    val lon = item.optDouble("lon", Double.NaN)
+                    // Europa include toate evenimentele din aria europeana, inclusiv Romania.
+                    if (!lat.isFinite() || !lon.isFinite() || lat !in 34.0..72.0 || lon !in -25.0..45.0) continue
+                }
                 items.add(item)
             }
         }
