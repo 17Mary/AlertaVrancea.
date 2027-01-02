@@ -25,7 +25,7 @@ class EarthquakeMessagingService : FirebaseMessagingService() {
         val isTest = message.data["test"] == "true" || title.contains("TEST FIREBASE", ignoreCase = true)
         if (!isTest && title.startsWith("CUTREMUR", ignoreCase = true)) {
             val magnitude = message.data["magnitude"]?.toDoubleOrNull()
-                ?: Regex("""M\\s*([0-9]+(?:[.,][0-9]+)?)""", RegexOption.IGNORE_CASE)
+                ?: Regex("""M\s*([0-9]+(?:[.,][0-9]+)?)""", RegexOption.IGNORE_CASE)
                     .find(title)?.groupValues?.getOrNull(1)?.replace(',', '.')?.toDoubleOrNull()
             val threshold = getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
                 .getFloat("min_magnitude", 4.8f).toDouble()
