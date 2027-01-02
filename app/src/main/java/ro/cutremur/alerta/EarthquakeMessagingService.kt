@@ -28,7 +28,7 @@ class EarthquakeMessagingService : FirebaseMessagingService() {
                 ?: Regex("""M\s*([0-9]+(?:[.,][0-9]+)?)""", RegexOption.IGNORE_CASE)
                     .find(title)?.groupValues?.getOrNull(1)?.replace(',', '.')?.toDoubleOrNull()
             val threshold = getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
-                .getFloat("min_magnitude", 4.8f).toDouble()
+                .getFloat("min_magnitude", 2.0f).toDouble()
 
             // Dacă magnitudinea lipsește sau nu poate fi citită, nu trimitem o alertă neverificată.
             if (magnitude == null || magnitude < threshold) return
