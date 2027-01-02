@@ -147,7 +147,21 @@ class MainActivity : ComponentActivity() {
             else -> {
                 title("Setări monitorizare")
                 val threshold = getThreshold()
-                card("MAGNITUDINE MINIMĂ", "Alertă de la M ${threshold.toOneDecimal()} în sus")
+                val thresholdCardValue = TextView(this).apply {
+                    text = "Alertă de la M ${threshold.toOneDecimal()} în sus"
+                    textSize = 16f; setTextColor(white); setPadding(0, dp(8), 0, 0)
+                }
+                val thresholdCard = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(17), dp(15), dp(17), dp(15))
+                    background = rounded(panel, 18)
+                    addView(TextView(this@MainActivity).apply {
+                        text = "MAGNITUDINE MINIMĂ"; textSize = 12f
+                        setTextColor(cyan); setTypeface(null, Typeface.BOLD)
+                    })
+                    addView(thresholdCardValue)
+                }
+                body.addView(thresholdCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
                 note("Pragul implicit este M 4,8. Îl poți modifica între M 2,0 și M 7,0; un prag mai mic produce mai multe notificări.")
                 val value = TextView(this).apply {
                     text = "Prag selectat: M ${threshold.toOneDecimal()}"
@@ -162,6 +176,7 @@ class MainActivity : ComponentActivity() {
                         override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                             val selected = 2.0 + progress / 10.0
                             value.text = "Prag selectat: M ${selected.toOneDecimal()}"
+                            thresholdCardValue.text = "Alertă de la M ${selected.toOneDecimal()} în sus"
                             if (fromUser) getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
                                 .edit().putFloat("min_magnitude", selected.toFloat()).apply()
                         }
@@ -539,7 +554,7 @@ class MainActivity : ComponentActivity() {
     private fun createChannel() {
         if(Build.VERSION.SDK_INT>=26) {
             val channel=NotificationChannel("earthquake_alerts","Alerte cutremur",NotificationManager.IMPORTANCE_HIGH)
-            channel.description="Alerte pentru cutremure cu magnitudine de cel puțin 4,8"
+            channel.description="Alerte pentru cutremure care respectă pragul de magnitudine selectat în aplicație"
             channel.enableVibration(true)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
