@@ -25,8 +25,9 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
 
     override fun doWork(): Result {
         val prefs = applicationContext.getSharedPreferences("earthquake_state", Context.MODE_PRIVATE)
-        val firstCheckCutoff = System.currentTimeMillis() - 30 * 60 * 1000L
-        val lastAlerted = prefs.getLong("last_alerted_event", firstCheckCutoff)
+        // Recheck the latest 30 minutes on every run. Catalogs can publish events late
+        // or return them out of order, so a single global timestamp must not suppress them.
+        val alertCutoff = System.currentTimeMillis() - 30L * 60L * 1000L
         val minMagnitude = prefs.getFloat("min_magnitude", 4.8f).toDouble()
         val minMagParam = String.format(Locale.US, "%.1f", minMagnitude)
         val since = java.time.Instant.now().minusSeconds(90L * 24L * 60L * 60L).toString()
@@ -86,9 +87,9 @@ class EarthquakeWorker(context: Context, params: WorkerParameters) : Worker(cont
             })
         }
 
-        var newestAlerted = lastAlerted
+        var newestAlerted = prefs.getLong("last_alerted_event", 0L)
         val seen = prefs.getStringSet("seen_event_keys", emptySet())?.toMutableSet() ?: mutableSetOf()
-        for (event in events.filter { it.time > lastAlerted && it.magnitude >= minMagnitude }.sortedBy { it.time }) {
+        for (event in events.filter { it.time > alertCutoff && it.magnitude >= minMagnitude }.sortedBy { it.time }) {
             val fingerprint = eventKey(event)
             if (seen.add(fingerprint)) {
                 val dateFormat = SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale("ro", "RO")).apply {
