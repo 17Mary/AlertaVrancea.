@@ -3,7 +3,7 @@ import { GoogleAuth } from "google-auth-library";
 
 const projectId = "alertavrancea";
 const topic = "alertavrancea";
-const minMagnitude = Number(process.env.ALERT_MIN_MAGNITUDE || "4.8");
+const minMagnitude = Number(process.env.ALERT_MIN_MAGNITUDE || "2.0");
 const statePath = "state/seen-events.json";
 const now = Date.now();
 const start = new Date(now - 20 * 60 * 1000).toISOString();
@@ -103,7 +103,7 @@ async function sendFcm(e) {
   const response = await fetch(`https://fcm.googleapis.com/v1/projects/${projectId}/messages:send`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token.token}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ message: { topic, data: { title: e.test ? "TEST FIREBASE" : `CUTREMUR M ${mag}`, body: e.test ? "Notificările push AlertaVrancea funcționează." : body } , android: { priority: "high" } } })
+    body: JSON.stringify({ message: { topic, data: { title: e.test ? "TEST FIREBASE" : `CUTREMUR M ${mag}`, body: e.test ? "Notificările push AlertaVrancea funcționează." : body, magnitude: mag, test: e.test ? "true" : "false" }, android: { priority: "high" } } })
   });
   const payload = await response.json();
   if (!response.ok) throw new Error(`FCM ${response.status}: ${JSON.stringify(payload)}`);
