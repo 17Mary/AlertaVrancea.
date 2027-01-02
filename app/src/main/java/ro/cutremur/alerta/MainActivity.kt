@@ -162,7 +162,7 @@ class MainActivity : ComponentActivity() {
                     addView(thresholdCardValue)
                 }
                 body.addView(thresholdCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
-                note("Pragul implicit este M 4,8. Îl poți modifica între M 2,0 și M 7,0; un prag mai mic produce mai multe notificări.")
+                note("Pragul implicit este M 2,0. Îl poți modifica între M 2,0 și M 9,0; un prag mai mic produce mai multe notificări.")
                 val value = TextView(this).apply {
                     text = "Prag selectat: M ${threshold.toOneDecimal()}"
                     textSize = 16f; setTextColor(white); setTypeface(null, Typeface.BOLD)
@@ -170,8 +170,8 @@ class MainActivity : ComponentActivity() {
                 }
                 body.addView(value)
                 val slider = SeekBar(this).apply {
-                    max = 50
-                    progress = ((threshold - 2.0) * 10).toInt().coerceIn(0, 50)
+                    max = 70
+                    progress = ((threshold - 2.0) * 10).toInt().coerceIn(0, 70)
                     setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                         override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                             val selected = 2.0 + progress / 10.0
@@ -515,7 +515,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun getThreshold(): Double =
-        getSharedPreferences("earthquake_state", Context.MODE_PRIVATE).getFloat("min_magnitude", 4.8f).toDouble()
+        getSharedPreferences("earthquake_state", Context.MODE_PRIVATE).getFloat("min_magnitude", 2.0f).toDouble()
 
     private fun Double.toOneDecimal(): String = String.format(Locale.US, "%.1f", this)
 
