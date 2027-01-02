@@ -101,7 +101,7 @@ class MainActivity : ComponentActivity() {
                 title("Epicentre și cutremure")
                 card("EVENIMENTE MONITORIZATE", "Evenimentele recente sunt preluate automat din INFP, USGS și EMSC. Lista se actualizează după verificările reușite.")
                 renderEvents(7, false)
-                action("VEZI HARTA USGS") { openMap("https://earthquake.usgs.gov/earthquakes/map/") }
+                action("VEZI HARTA EUROPEI") { showInteractiveMap(true) }
             }
             "Europa" -> {
                 showInteractiveMap(true)
